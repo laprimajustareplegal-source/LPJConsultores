@@ -34,6 +34,7 @@
     $('btnSalir2').addEventListener('click', salir);
     $('btnRecargar').addEventListener('click', function () { cargar(); });
     $('btnAliados').addEventListener('click', verAliados);
+    if ($('btnHistorico')) $('btnHistorico').addEventListener('click', function () { historico(true); });
     $('btnFormularios').addEventListener('click', verFormularios);
     $('fNuevoFormulario').addEventListener('submit', async function (ev) {
       ev.preventDefault();
@@ -267,8 +268,23 @@
   }
 
   // ---------- Resumen del administrador ----------
+  var URL_HIST = (window.LPJ_CONFIG && window.LPJ_CONFIG.apiChat || '').replace(/\/chat$/, '/leer-historico');
+  async function historico(procesar) {
+    var tok = await L.token(); if (!tok || !URL_HIST) return;
+    var est = $('historicoEstado'), msg = $('historicoMsg');
+    try {
+      if (procesar) { msg.textContent = 'Procesando un lote… (puede tardar unos 4 minutos)'; $('btnHistorico').disabled = true;
+        var p = await fetch(URL_HIST, { method: 'POST', headers: { authorization: 'Bearer ' + tok } }); var j = await p.json().catch(function () { return {}; });
+        msg.textContent = p.ok ? 'Listo: ' + (j.resumen ? j.resumen.revisados + ' correos revisados, ' + j.resumen.hallazgos + ' hallazgos nuevos.' : '') : 'No se pudo: ' + (j.error || p.status);
+        $('btnHistorico').disabled = false; }
+      var r = await fetch(URL_HIST + '?estado=1', { headers: { authorization: 'Bearer ' + tok } }); var d = await r.json();
+      if (!r.ok) { est.textContent = d.error || 'Sin acceso.'; return; }
+      est.textContent = 'Hallazgos guardados: ' + d.hallazgos + '. ' + (d.estado || []).map(function (x) { return x.clave.replace('historico:', '') + ' leído hasta ' + String(x.valor).slice(0, 10); }).join(' · ') + (d.estado && d.estado.length ? '' : 'Aún no empieza (necesita el permiso de Microsoft).') + ' Meta: ' + d.desde_limite + '.';
+    } catch (e) { est.textContent = 'No disponible todavía.'; $('btnHistorico').disabled = false; }
+  }
   async function verResumen() {
     vista('vResumen');
+    historico(false);
     $('resumenCifras').innerHTML = '<p class="nada">Cargando…</p>';
     var r;
     try { r = await L.resumenAdmin(); } catch (e) { $('resumenCifras').innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; r = null; }

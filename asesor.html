@@ -45,6 +45,13 @@
 
   <section class="oculto" id="vResumen">
     <div class="contadores" id="resumenCifras"></div>
+    <div class="tarjeta" id="tHistorico">
+      <h3>Lectura del correo histórico (12 meses)</h3>
+      <p class="ayuda">El asesor IA lee el correo de los últimos 12 meses de Claudia y Jaleidis (solo lectura) y guarda tasas, cotizaciones, respuestas de aseguradoras, condicionados y siniestros, sin datos de clientes ni comisiones. Avanza solo cada noche; con el botón procesa un lote más ahora (unos 4 minutos).</p>
+      <div id="historicoEstado" class="ayuda">—</div>
+      <div class="acciones"><button class="btn btn-s" type="button" id="btnHistorico">Procesar un lote</button></div>
+      <div class="msg" id="historicoMsg"></div>
+    </div>
     <div class="tarjeta"><h3>Conversaciones del chat de la página</h3><p class="ayuda">Todas las conversaciones en las que la persona escribió algo, con o sin cuenta. Las más recientes primero.</p><div id="listaChats"></div></div>
   </section>
   <section class="oculto" id="vEquipo">
@@ -111,7 +118,7 @@
 <script src="pyme/config.js?v=20261122a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
 <script src="pyme/datos.js?v=20261126b"></script>
-<script src="pyme/asesor.js?v=20261126b"></script>
+<script src="pyme/asesor.js?v=20261128a"></script>
 <script src="pyme/chat-flotante.js?v=20261122c"></script>
 <script src="pyme/chat-pyme.js?v=20261126a"></script>
 </body>
