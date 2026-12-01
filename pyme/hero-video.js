@@ -66,7 +66,7 @@
   'use strict';
   var nav = document.querySelector('.sobrio .nav-wrap'), inner = nav && nav.querySelector('.nav-inner');
   if (!inner) return;
-  var claras = [].slice.call(document.querySelectorAll('.titulo-seccion, .card-producto, .sec-sectores, .sec-proceso'));
+  var claras = [].slice.call(document.querySelectorAll('.titulo-seccion, .card-producto, .sec-sectores, .sec-proceso, .sec-confianza'));
   var pendiente = false;
   function revisar() {
     pendiente = false;

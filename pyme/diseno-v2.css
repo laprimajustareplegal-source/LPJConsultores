@@ -190,3 +190,17 @@ html:has(body.sobrio){background:#0b1222;scrollbar-color:rgba(255,255,255,.3) #0
 .sobrio .pyme-sec.conversando .hero-aliado{display:none}
 .sobrio .pc-entrada .pc-clip{background:none;color:rgba(255,255,255,.7)}
 .sobrio .pc-entrada .pc-clip:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* ---------- Bloque de confianza ---------- */
+.sobrio .sec-confianza{background:#fff;padding:var(--seccion,96px) var(--lado,24px);color:#0f1923}
+.sobrio .cf-inner{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px);align-items:start;max-width:1200px;margin:0 auto}
+.sobrio .cf-cabeza h2{font-size:clamp(1.7rem,2.9vw,2.5rem);line-height:1.12;color:#0f2060;margin:0 0 18px;text-align:left;max-width:18ch}
+.sobrio .cf-cabeza p{font-size:1rem;line-height:1.6;color:#3d4554;margin:0 0 18px;max-width:44ch}
+.sobrio .cf-datos{font-size:.92rem!important;color:#0f2060!important;border-left:3px solid #1644c8;padding-left:14px;line-height:1.75!important}
+.sobrio .cf-datos a{color:#1644c8;font-weight:600}
+.sobrio .cf-lista{margin:0;display:flex;flex-direction:column}
+.sobrio .cf-lista>div{padding:22px 0;border-top:1px solid #dfe4ee}
+.sobrio .cf-lista>div:last-child{border-bottom:1px solid #dfe4ee}
+.sobrio .cf-lista dt{font-weight:600;font-size:1.08rem;color:#0f2060;margin-bottom:6px}
+.sobrio .cf-lista dd{margin:0;font-size:.95rem;line-height:1.6;color:#3d4554;max-width:62ch}
+@media (max-width:860px){.sobrio .cf-inner{grid-template-columns:1fr}.sobrio .cf-cabeza h2{max-width:none}}

@@ -335,10 +335,20 @@
   function bajar() { el.mensajes.scrollTop = el.mensajes.scrollHeight; }
   function agregar(nodo) { el.mensajes.appendChild(nodo); bajar(); return nodo; }
 
+  // Texto del asesor con los enlaces https clicables (sin interpretar HTML).
+  function conEnlaces(nodo, texto) {
+    var partes = String(texto).split(/(https:\/\/[^\s<>"')\]]+)/);
+    partes.forEach(function (p, i) {
+      if (i % 2) { var a = document.createElement('a'); var limpio = p.replace(/[.,;:]+$/, ''); a.href = limpio; a.target = '_blank'; a.rel = 'noopener'; a.textContent = /\.pdf|comparativo/i.test(limpio) ? 'Descargar el comparativo (PDF)' : limpio; nodo.appendChild(a); if (limpio.length < p.length) nodo.appendChild(document.createTextNode(p.slice(limpio.length))); }
+      else if (p) nodo.appendChild(document.createTextNode(p));
+    });
+  }
+
   function burbuja(texto, clase, sinGuardar) {
     var d = document.createElement('div');
     d.className = 'pc-msg ' + clase;
-    d.textContent = texto;
+    if (clase === 'pc-user') d.textContent = texto;
+    else conEnlaces(d, texto);
     if (!sinGuardar) transcripcion.push({ rol: clase === 'pc-user' ? 'cliente' : 'asistente', texto: texto });
     if (!sinGuardar) programarRegistro();
     return agregar(d);
