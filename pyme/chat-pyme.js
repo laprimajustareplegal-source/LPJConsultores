@@ -349,6 +349,7 @@
     d.className = 'pc-msg ' + clase;
     if (clase === 'pc-user') d.textContent = texto;
     else conEnlaces(d, texto);
+    if (clase === 'pc-bot') { try { document.dispatchEvent(new CustomEvent('lpj:bot', { detail: texto })); } catch (e) {} }
     if (!sinGuardar) transcripcion.push({ rol: clase === 'pc-user' ? 'cliente' : 'asistente', texto: texto });
     if (!sinGuardar) programarRegistro();
     return agregar(d);

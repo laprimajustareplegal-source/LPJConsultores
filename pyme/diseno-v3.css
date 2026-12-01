@@ -113,3 +113,42 @@ body.proto{--noche:#0b1222;--superficie:#131c33;--linea:rgba(255,255,255,.12);--
 .proto .hero-confianza{opacity:.7;font-size:.85rem}
 .proto .px-velo{background:linear-gradient(90deg,rgba(11,18,34,.95) 0%,rgba(11,18,34,.75) 40%,rgba(11,18,34,.25) 75%),linear-gradient(0deg,rgba(11,18,34,.9) 0%,rgba(11,18,34,0) 55%)}
 .proto .px-video{filter:saturate(.85) brightness(.9)}
+
+/* Sin recuadro al escribir: el foco ya se ve en el borde de la caja */
+.sobrio .pc-entrada input:focus,.sobrio .pc-entrada input:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* Botones de voz dentro de la caja de escritura */
+.proto .pc-entrada{grid-template-columns:auto 1fr auto auto auto!important;grid-template-areas:"in in in in in" "clip . mic voz send"!important}
+.proto .pc-entrada input#pcInput{grid-area:in}
+.proto .pc-entrada #pcMic{grid-area:mic}.proto .pc-entrada #pcVoz{grid-area:voz}
+.sobrio .pc-mic,.sobrio .pc-voz{width:38px;height:38px;border-radius:12px!important;background:transparent!important;border:1px solid transparent!important;color:var(--suave,#9aa6c2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .15s,background .15s}
+.sobrio .pc-mic:hover,.sobrio .pc-voz:hover{color:#fff;background:rgba(255,255,255,.07)!important}
+.sobrio .pc-mic.activo{color:#fff;background:rgba(220,60,60,.22)!important;border-color:rgba(255,120,120,.5)!important}
+
+/* Modo voz a pantalla completa */
+.voz-capa{position:fixed;inset:0;z-index:2000;background:radial-gradient(60% 50% at 50% 42%,rgba(22,68,200,.25),transparent 70%),#0b1222;color:#eef1f8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:inherit}
+.voz-capa[hidden]{display:none}
+body.voz-abierta{overflow:hidden}
+.voz-orbe{width:clamp(150px,28vw,220px);aspect-ratio:1;border-radius:50%;position:relative;margin-bottom:18px}
+.voz-orbe span,.voz-orbe::before{content:'';position:absolute;inset:0;border-radius:50%}
+.voz-orbe span{background:radial-gradient(circle at 35% 30%,#b3c6ff 0%,#1644c8 45%,#0f2060 100%);box-shadow:0 0 80px rgba(22,68,200,.55)}
+.voz-orbe::before{border:1px solid rgba(179,198,255,.35);transform:scale(1.18)}
+.voz-capa[data-estado=escuchando] .voz-orbe span{animation:vozRespira 1.6s ease-in-out infinite}
+.voz-capa[data-estado=hablando] .voz-orbe span{animation:vozHabla .5s ease-in-out infinite alternate}
+.voz-capa[data-estado=pensando] .voz-orbe span{animation:vozPiensa 1.2s linear infinite;opacity:.8}
+.voz-capa[data-estado=pausa] .voz-orbe span{filter:grayscale(.7);opacity:.5}
+@keyframes vozRespira{50%{transform:scale(1.06)}}
+@keyframes vozHabla{from{transform:scale(.97)}to{transform:scale(1.08)}}
+@keyframes vozPiensa{to{transform:rotate(360deg)}}
+.voz-estado{font-size:1.35rem;font-weight:500;margin:0}
+.voz-texto{min-height:3em;max-width:44ch;color:#9aa6c2;font-size:1.05rem;line-height:1.5;margin:0}
+.voz-acciones{display:flex;gap:12px;margin-top:10px}
+.voz-acciones button{font:inherit;font-size:.95rem;padding:12px 22px;cursor:pointer;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff}
+.voz-acciones .voz-salir{background:#fff;color:#0b1222;border-color:#fff}
+.voz-acciones button:focus-visible{outline:2px solid #b3c6ff;outline-offset:3px}
+.voz-nota{position:absolute;bottom:24px;font-size:.8rem;color:rgba(238,241,248,.45);margin:0}
+@media (prefers-reduced-motion:reduce){.voz-capa .voz-orbe span{animation:none!important}}
+.sobrio .pc-entrada button.pc-mic,.sobrio .pc-entrada button.pc-voz{width:38px;height:38px;border-radius:12px!important;background:transparent!important;color:#9aa6c2}
+.sobrio .pc-entrada button.pc-mic:hover,.sobrio .pc-entrada button.pc-voz:hover{background:rgba(255,255,255,.08)!important;color:#fff}
+.sobrio .pc-entrada button.pc-mic.activo{background:rgba(220,60,60,.25)!important;color:#fff}
+.sobrio .pc-entrada button.pc-mic svg *,.sobrio .pc-entrada button.pc-voz svg *{stroke:currentColor!important}
