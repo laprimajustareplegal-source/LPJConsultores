@@ -1,0 +1,115 @@
+/* Prototipo de diseño (prototipo.html): chat al estilo de un asistente de IA y secciones de video a pantalla completa.
+   Conserva la paleta de LPJ: azul noche #0b1222, superficie #131c33, azul LPJ #1644c8 y azul claro #b3c6ff. */
+body.proto{--noche:#0b1222;--superficie:#131c33;--linea:rgba(255,255,255,.12);--texto:#eef1f8;--suave:#9aa6c2;--lpj:#1644c8;--lpj-claro:#b3c6ff;background:var(--noche)}
+.proto .px-ancho{max-width:1280px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+
+/* ---------- Titular y chat ---------- */
+.proto .pyme-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--suave)!important;font-size:.95rem!important;letter-spacing:0}
+.proto .pyme-kicker::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--lpj-claro);box-shadow:0 0 0 4px rgba(179,198,255,.15)}
+.proto .pyme-intro h1{font-size:clamp(2.4rem,5.2vw,4.4rem)!important;font-weight:500;letter-spacing:-.025em;line-height:1.02;max-width:none!important;margin-bottom:14px!important}
+.proto .hero-sub{max-width:52ch;color:rgba(238,241,248,.72)!important;font-size:1.05rem!important;margin-bottom:30px!important}
+.proto .hero-video::after{background:linear-gradient(180deg,rgba(11,18,34,.72) 0%,rgba(11,18,34,.55) 40%,rgba(11,18,34,.92) 88%,#0b1222 100%)!important}
+
+.proto .pyme-chat{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important;padding:0!important;width:min(780px,100%)!important;max-width:780px!important}
+.proto .pc-head{position:absolute;opacity:0;pointer-events:none}
+.proto .pc-head .pc-reiniciar{pointer-events:auto}
+.proto .pc-mensajes{padding:0 4px;max-height:min(52vh,560px)}
+.proto .pc-mensajes:empty{display:none}
+.proto .pc-bot{font-size:1.02rem;line-height:1.7;color:var(--texto)}
+.proto .pc-user{background:var(--superficie);border:1px solid var(--linea);border-radius:18px;padding:10px 16px}
+
+/* Caja de escritura: grande, redondeada, con los botones abajo */
+.proto .pc-entrada{display:grid!important;grid-template-columns:auto 1fr auto;grid-template-areas:"in in in" "clip . send";align-items:end;gap:6px 8px;
+  background:var(--superficie)!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:24px!important;padding:16px 14px 12px 20px!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.02) inset;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:border-color .2s,box-shadow .2s}
+.proto .pc-entrada:focus-within{border-color:rgba(179,198,255,.45)!important;box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 4px rgba(22,68,200,.18)}
+.proto .pc-entrada input#pcInput{grid-area:in;font-size:1.08rem!important;padding:4px 0 26px!important;color:var(--texto)}
+.proto .pc-entrada input#pcInput::placeholder{color:rgba(238,241,248,.45)}
+.proto .pc-entrada #pcClip{grid-area:clip;width:36px;height:36px;border-radius:12px!important;background:transparent!important;border:1px solid var(--linea)!important;color:var(--suave)}
+.proto .pc-entrada #pcClip:hover{color:#fff;border-color:rgba(255,255,255,.3)!important}
+.proto .pc-entrada #pcEnviar{grid-area:send;width:38px;height:38px;border-radius:12px!important;background:var(--lpj)!important}
+.proto .pc-entrada #pcEnviar svg path{stroke:#fff!important}
+.proto .pc-entrada #pcEnviar:hover{background:#1d52e6!important}
+.proto .pc-nota{text-align:center;color:rgba(238,241,248,.42)!important;font-size:.78rem!important;margin-top:10px}
+.proto .pc-privacidad{margin-top:2px}
+
+/* Preguntas para empezar: solo la etiqueta, como atajos */
+.proto .hero-casos{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px!important;max-width:780px}
+.proto .hero-caso{font-size:0!important;background:transparent!important;border:1px solid var(--linea)!important;border-radius:999px!important;padding:8px 16px!important;min-height:0!important;color:var(--texto);transition:background .15s,border-color .15s}
+.proto .hero-caso span{font-size:.9rem!important;color:var(--texto)!important;margin:0!important;font-weight:450}
+.proto .hero-caso:hover{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.28)!important}
+.proto .hero-aliado-btn{color:var(--suave)!important}
+
+/* ---------- Manifiesto ---------- */
+.proto .px-manifiesto{padding:clamp(96px,14vw,200px) 0 clamp(72px,10vw,140px)}
+.proto .px-manifiesto h2{font-size:clamp(2.6rem,6.6vw,6.2rem);font-weight:500;letter-spacing:-.035em;line-height:.98;color:#fff;max-width:17ch;margin:0}
+.proto .px-manifiesto-pie{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end;margin-top:clamp(40px,6vw,80px);padding-top:28px;border-top:1px solid var(--linea)}
+.proto .px-manifiesto-pie p{max-width:56ch;color:var(--suave);font-size:1.08rem;line-height:1.6;margin:0}
+.proto .px-enlace{color:#fff;text-decoration:none;font-weight:500;border-bottom:1px solid rgba(255,255,255,.4);padding-bottom:3px;white-space:nowrap}
+.proto .px-enlace:hover{border-color:#fff}
+
+/* ---------- Paneles de video a pantalla completa ---------- */
+.proto .px-panel{position:relative;height:min(94vh,980px);min-height:560px;overflow:hidden;border-top:1px solid var(--linea);display:flex;align-items:flex-end}
+.proto .px-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#050912}
+.proto .px-velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,18,34,.92) 0%,rgba(11,18,34,.6) 38%,rgba(11,18,34,.08) 70%),linear-gradient(0deg,rgba(11,18,34,.85) 0%,rgba(11,18,34,0) 45%)}
+.proto .px-texto{position:relative;max-width:640px;padding:0 clamp(20px,4vw,56px) clamp(48px,8vh,96px);margin-left:max(0px,calc((100vw - 1280px)/2))}
+.proto .px-sector{display:flex;align-items:center;gap:12px;color:var(--lpj-claro);font-size:.95rem;margin:0 0 18px}
+.proto .px-sector::before{content:'';width:28px;height:1px;background:var(--lpj-claro)}
+.proto .px-texto h3,.proto .px-reclamos h2{font-size:clamp(2rem,4.4vw,3.8rem);font-weight:500;letter-spacing:-.028em;line-height:1.03;color:#fff;margin:0 0 20px}
+.proto .px-texto p:not(.px-sector),.proto .px-reclamos-txt p:not(.px-sector){color:rgba(238,241,248,.78);font-size:1.06rem;line-height:1.6;max-width:50ch;margin:0 0 28px}
+.proto .px-boton{display:inline-flex;align-items:center;gap:10px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:0;padding:13px 22px;font:inherit;font-size:.95rem;font-weight:500;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.proto .px-boton::after{content:'';width:7px;height:7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg)}
+.proto .px-boton:hover{background:#fff;color:var(--noche);border-color:#fff}
+.proto .px-boton:focus-visible,.proto .px-enlace:focus-visible{outline:2px solid var(--lpj-claro);outline-offset:3px}
+
+/* ---------- Proceso ---------- */
+.proto .px-proceso{padding:clamp(96px,12vw,180px) 0;border-top:1px solid var(--linea)}
+.proto .px-proceso h2,.proto .px-confianza h2{font-size:clamp(2rem,4vw,3.4rem);font-weight:500;letter-spacing:-.028em;color:#fff;margin:0 0 clamp(40px,6vw,72px)}
+.proto .px-pasos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.proto .px-pasos li{border-top:1px solid rgba(255,255,255,.22);padding:24px 28px 0 0}
+.proto .px-n{display:block;color:var(--lpj-claro);font-size:.95rem;margin-bottom:56px}
+.proto .px-pasos h4{color:#fff;font-size:1.3rem;font-weight:500;margin:0 0 10px}
+.proto .px-pasos p{color:var(--suave);line-height:1.6;margin:0;max-width:30ch}
+
+/* ---------- Reclamos ---------- */
+.proto .px-reclamos{position:relative;min-height:min(90vh,900px);display:flex;align-items:center;overflow:hidden;border-top:1px solid var(--linea)}
+.proto .px-reclamos .px-velo{background:linear-gradient(0deg,rgba(11,18,34,.9),rgba(11,18,34,.55))}
+.proto .px-reclamos-txt{position:relative;width:100%}
+.proto .px-reclamos h2{max-width:18ch}
+
+/* ---------- Confianza ---------- */
+.proto .px-confianza{padding:clamp(96px,12vw,170px) 0;border-top:1px solid var(--linea)}
+.proto .px-conf-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px)}
+.proto .px-datos{color:var(--suave);line-height:1.8;border-left:1px solid var(--lpj-claro);padding-left:16px}
+.proto .px-datos a{color:#fff}
+.proto .px-confianza dl{margin:0}
+.proto .px-confianza dl>div{padding:24px 0;border-top:1px solid var(--linea)}
+.proto .px-confianza dt{color:#fff;font-size:1.15rem;font-weight:500;margin-bottom:6px}
+.proto .px-confianza dd{margin:0;color:var(--suave);line-height:1.6}
+
+/* ---------- Cierre ---------- */
+.proto .px-final{padding:clamp(110px,14vw,200px) 0;text-align:center;border-top:1px solid var(--linea);background:radial-gradient(60% 80% at 50% 100%,rgba(22,68,200,.22),transparent 70%)}
+.proto .px-final h2{font-size:clamp(2.4rem,6vw,5.4rem);font-weight:500;letter-spacing:-.035em;color:#fff;margin:0 0 36px}
+.proto .px-boton-claro{background:#fff;color:var(--noche);border-color:#fff}
+.proto .px-boton-claro:hover{background:var(--lpj-claro);border-color:var(--lpj-claro)}
+
+/* Revelado al entrar en pantalla */
+.proto .px-oculto{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.proto .px-visto{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.proto .px-oculto{opacity:1;transform:none;transition:none}}
+
+@media (max-width:860px){
+  .proto .px-manifiesto-pie,.proto .px-conf-grid{grid-template-columns:1fr}
+  .proto .px-pasos{grid-template-columns:1fr 1fr;row-gap:40px}
+  .proto .px-n{margin-bottom:24px}
+  .proto .px-velo{background:linear-gradient(0deg,rgba(11,18,34,.95) 0%,rgba(11,18,34,.55) 55%,rgba(11,18,34,.15) 100%)}
+  .proto .px-panel{height:88vh}
+}
+@media (max-width:520px){.proto .px-pasos{grid-template-columns:1fr}}
+
+/* Ajustes: antes de la primera pregunta solo se ve el titular y la caja (como un asistente de IA) */
+.proto .pc-mensajes:not(:has(.pc-user)){display:none}
+.proto .pyme-intro h1{letter-spacing:-.018em}
+.proto .hero-confianza{opacity:.7;font-size:.85rem}
+.proto .px-velo{background:linear-gradient(90deg,rgba(11,18,34,.95) 0%,rgba(11,18,34,.75) 40%,rgba(11,18,34,.25) 75%),linear-gradient(0deg,rgba(11,18,34,.9) 0%,rgba(11,18,34,0) 55%)}
+.proto .px-video{filter:saturate(.85) brightness(.9)}
