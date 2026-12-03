@@ -12,7 +12,7 @@ window.LPJ_CONFIG = {
 
   // Cambiar a true cuando Supabase tenga configurado un correo propio (SMTP).
   // Mientras sea false, "Olvidé mi contraseña" remite al cliente a WhatsApp.
-  recuperarPorCorreo: false,
+  recuperarPorCorreo: true,
 
   correoAsesor: 'luis.pinilla@laprimajusta.co',
   nombreAsesor: 'Luis Felipe Pinilla',
