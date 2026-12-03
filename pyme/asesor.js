@@ -275,11 +275,11 @@
     try {
       if (procesar) { msg.textContent = 'Procesando un lote… (puede tardar unos 4 minutos)'; $('btnHistorico').disabled = true;
         var p = await fetch(URL_HIST, { method: 'POST', headers: { authorization: 'Bearer ' + tok } }); var j = await p.json().catch(function () { return {}; });
-        msg.textContent = p.ok ? 'Listo: ' + (j.resumen ? j.resumen.revisados + ' correos revisados, ' + j.resumen.hallazgos + ' hallazgos nuevos.' : '') : 'No se pudo: ' + (j.error || p.status);
+        msg.textContent = !p.ok ? 'No se pudo: ' + (j.error || p.status) : j.ya_corriendo ? 'Ya hay una lectura en curso; sigue sola.' : j.tope_diario ? 'Se llegó al tope de lotes de hoy; mañana sigue.' : 'Listo: ' + (j.resumen ? j.resumen.revisados + ' correos revisados, ' + j.resumen.hallazgos + ' hallazgos nuevos' + (j.resumen.siguiente_lote ? '. La lectura sigue sola con el siguiente lote.' : '.') : '');
         $('btnHistorico').disabled = false; }
       var r = await fetch(URL_HIST + '?estado=1', { headers: { authorization: 'Bearer ' + tok } }); var d = await r.json();
       if (!r.ok) { est.textContent = d.error || 'Sin acceso.'; return; }
-      est.textContent = 'Hallazgos guardados: ' + d.hallazgos + '. ' + (d.estado || []).map(function (x) { return x.clave.replace('historico:', '') + ' leído hasta ' + String(x.valor).slice(0, 10); }).join(' · ') + (d.estado && d.estado.length ? '' : 'Aún no empieza (necesita el permiso de Microsoft).') + ' Meta: ' + d.desde_limite + '.';
+      est.textContent = 'Hallazgos guardados: ' + d.hallazgos + '. ' + (d.estado || []).map(function (x) { return x.clave.replace('historico:', '') + ' leído hasta ' + String(x.valor).slice(0, 10); }).join(' · ') + (d.estado && d.estado.length ? '' : 'Aún no empieza (necesita el permiso de Microsoft).') + ' Meta: ' + d.desde_limite + '.' + (d.corriendo ? ' Leyendo ahora: sigue sola por lotes, puede cerrar esta página.' : '');
     } catch (e) { est.textContent = 'No disponible todavía.'; $('btnHistorico').disabled = false; }
   }
   async function verResumen() {
