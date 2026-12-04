@@ -313,7 +313,7 @@
   async function pintarNiveles() {
     var z = $('nivelesAliados'); if (!z) return;
     var ns; try { ns = await L.nivelesAliado(); } catch (e) { z.innerHTML = ''; return; }
-    z.innerHTML = '<div class="tarjeta"><h3>Escala de niveles de comisión</h3><p class="ayuda">Prima neta emitida (sin IVA) en los últimos 12 meses y % de emisión sobre cotizaciones. El nivel que alcanza cada aliado aparece en su ficha; usted decide cuándo aplicarlo.</p>' +
+    z.innerHTML = '<div class="tarjeta"><h3>Escala de niveles de comisión</h3><p class="ayuda">Prima neta recaudada (sin IVA, ya pagada por el cliente) en los últimos 12 meses y % de emisión sobre cotizaciones. El nivel que alcanza cada aliado aparece en su ficha; usted decide cuándo aplicarlo.</p>' +
       ns.map(function (n) {
         return '<form class="form f-nivel fila2" data-orden="' + n.orden + '"><label>Nivel<input name="nombre" value="' + E(n.nombre) + '" maxlength="40"></label>' +
           '<label>Prima mínima<input name="prima" inputmode="numeric" value="' + E(String(n.prima_minima)) + '"></label>' +

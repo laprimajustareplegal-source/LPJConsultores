@@ -5,7 +5,7 @@
 create table if not exists public.niveles_aliado (
   orden int primary key,
   nombre text not null,
-  prima_minima numeric(16, 0) not null default 0,   -- prima neta emitida (sin IVA) en 12 meses
+  prima_minima numeric(16, 0) not null default 0,   -- prima neta recaudada (sin IVA) en 12 meses
   tasa_minima numeric(5, 2) not null default 0,     -- % de emisión sobre cotizaciones
   porcentaje numeric(5, 2) not null,                -- % de la comisión para el aliado
   beneficios text
@@ -46,7 +46,8 @@ language sql stable security definer set search_path = '' as $$
     from public.solicitudes s where s.usuario_id = u and s.estado = 'vigente' and s.actualizado >= desde_f
   union all
   -- La prima emitida sale de las comisiones liquidadas al aliado (prima sin IVA).
-  select 'Prima', 'prima', c.prima, c.creado::date from public.comisiones c where c.aliado_id = u and c.creado >= desde_f;
+  -- Prima recaudada: comisiones que la aseguradora ya pagó porque el cliente pagó la prima (recibida o girada).
+  select 'Prima', 'prima', c.prima, c.creado::date from public.comisiones c where c.aliado_id = u and c.estado in ('recibida', 'girada') and c.creado >= desde_f;
 $$;
 revoke all on function public.movimientos_aliado(uuid, date) from public, anon, authenticated;
 

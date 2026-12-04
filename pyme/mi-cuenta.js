@@ -720,12 +720,12 @@
       nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Su nivel: ' + E(nivel.nivel) + ' · ' + E(String(pctAct).replace('.', ',')) + ' % de la comisión</h3>' +
         '<p class="ayuda">' + E(nivel.nivel_beneficios || '') + '</p>' +
         (nivel.siguiente ? '<div class="barra-nivel"><span style="width:' + avance + '%"></span></div>' +
-          '<p>Para subir a <b>' + E(nivel.siguiente) + '</b> (' + E(String(nivel.siguiente_porcentaje).replace('.', ',')) + ' %) le faltan <b>' + L.pesos(nivel.falta_prima) + '</b> de prima emitida en los últimos 12 meses' +
+          '<p>Para subir a <b>' + E(nivel.siguiente) + '</b> (' + E(String(nivel.siguiente_porcentaje).replace('.', ',')) + ' %) le faltan <b>' + L.pesos(nivel.falta_prima) + '</b> de prima recaudada en los últimos 12 meses' +
           (Number(nivel.falta_tasa) > 0 ? ' y subir su emisión ' + E(String(nivel.falta_tasa).replace('.', ',')) + ' puntos' : '') + '.</p>'
           : '<p>Está en el nivel más alto. ¡Gracias por su producción!</p>') +
-        (niveles.length ? '<details><summary>Ver la escala completa</summary><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Nivel</th><th class="num">Prima emitida en 12 meses</th><th class="num">Emisión mínima</th><th class="num">Su comisión</th><th>Beneficios</th></tr></thead><tbody>' +
+        (niveles.length ? '<details><summary>Ver la escala completa</summary><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Nivel</th><th class="num">Prima recaudada en 12 meses</th><th class="num">Emisión mínima</th><th class="num">Su comisión</th><th>Beneficios</th></tr></thead><tbody>' +
           niveles.map(function (n) { return '<tr><td><b>' + E(n.nombre) + '</b></td><td class="num">' + (Number(n.prima_minima) ? 'desde ' + L.pesos(n.prima_minima) : '—') + '</td><td class="num">' + (Number(n.tasa_minima) ? E(String(n.tasa_minima).replace('.', ',')) + ' %' : '—') + '</td><td class="num">' + E(String(n.porcentaje).replace('.', ',')) + ' %</td><td>' + E(n.beneficios || '') + '</td></tr>'; }).join('') +
-          '</tbody></table></div><p class="ayuda">La prima es sin IVA, de las pólizas emitidas con LPJ. El nivel se revisa cada trimestre y aplica a las pólizas nuevas.</p></details>' : '') + '</div>';
+          '</tbody></table></div><p class="ayuda">Cuenta la prima sin IVA que sus clientes ya pagaron en pólizas emitidas con LPJ. El nivel se revisa cada trimestre y aplica a las pólizas nuevas.</p></details>' : '') + '</div>';
     }
     var horas = function (h) { h = Number(h); if (!(h >= 0)) return '—'; return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 24 ? String(Math.round(h * 10) / 10).replace('.', ',') + ' h' : String(Math.round(h / 24 * 10) / 10).replace('.', ',') + ' días'; };
     var velHtml = tiempos ? '<div class="tarjeta"><h3>Así le respondemos</h3><div class="resumen-cartera">' +
