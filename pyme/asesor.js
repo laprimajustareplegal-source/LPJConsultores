@@ -189,8 +189,10 @@
       return '<div class="tarjeta preg" data-id="' + p.id + '"><p><b>' + E(p.pregunta) + '</b>' + (p.veces > 1 ? ' <span class="badge">' + p.veces + ' veces</span>' : '') + (d >= 2 ? ' <span class="badge" style="background:#fdecea;color:#b42318">' + d + ' días sin respuesta</span>' : '') + '</p>' +
         '<p class="ayuda">' + [p.area, p.aseguradora, p.producto, p.perfil ? 'Preguntó: ' + p.perfil : '', p.donde_buscar ? 'Buscar en: ' + p.donde_buscar : ''].filter(Boolean).map(E).join(' · ') + '</p>' +
         (p.contexto ? '<p class="ayuda"><i>' + E(p.contexto) + '</i></p>' : '') +
+        (p.consulta_buzon ? '<p class="ayuda">Consultada a la aseguradora (' + E(p.consulta_para || '') + ') desde ' + E(p.consulta_buzon) + ' el ' + L.fecha(p.consulta_aseguradora) + '.</p>' : (p.consulta_para ? '<p class="ayuda">' + E(p.consulta_para) + ': no hay contacto de esa aseguradora en los correos enviados del área.</p>' : '')) +
+        (p.respuesta_propuesta ? '<p class="ayuda" style="color:#1b7a3d"><b>La aseguradora respondió.</b> Revise la respuesta propuesta abajo y guárdela.</p>' : '') +
         '<form class="form f-resp"><label>Pregunta (puede mejorarla)<input type="text" name="pregunta" maxlength="600" value="' + E(p.pregunta) + '"></label>' +
-        '<label>Respuesta<textarea name="respuesta" rows="4" maxlength="4000" placeholder="Pasos, documentos, plazos, canal o a quién acudir"></textarea></label>' +
+        '<label>Respuesta<textarea name="respuesta" rows="4" maxlength="4000" placeholder="Pasos, documentos, plazos, canal o a quién acudir">' + E(p.respuesta_propuesta || '') + '</textarea></label>' +
         '<label>Quién la puede ver<select name="publico">' + PUBLICOS + '</select></label>' +
         '<div class="acciones"><button class="btn btn-s" type="submit">Guardar y enseñar</button> <button class="btn btn-t" type="button" data-descartar="' + p.id + '">Descartar</button></div><div class="msg"></div></form></div>';
     }).join('') : '<div class="vacio">No hay preguntas pendientes. El asesor IA está al día.</div>');
