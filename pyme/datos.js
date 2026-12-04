@@ -391,6 +391,9 @@
     faqTodas: async function (texto) { exigir(); var q = sb.from('faq').select('id,pregunta,respuesta,publico,aseguradora,producto,fuente,veces,aprobada').order('veces', { ascending: false }).limit(300); if (texto) q = q.ilike('pregunta', '%' + texto.replace(/[%_,()]/g, ' ') + '%'); return revisar(await q); },
     guardarFaq: async function (id, cambios) { exigir(); return revisar(await sb.from('faq').update(Object.assign({ actualizado: new Date().toISOString() }, cambios)).eq('id', id).select()); },
     borrarFaq: async function (id) { exigir(); revisar(await sb.from('faq').delete().eq('id', id)); },
+    nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
+    guardarNivel: async function (orden, c) { exigir(); return revisar(await sb.from('niveles_aliado').update(c).eq('orden', orden).select()); },
+    nivelesAliado: async function () { exigir(); return revisar(await sb.from('niveles_aliado').select('*').order('orden')); },
     rendimientoAliado: async function (dias) { exigir(); return revisar(await sb.rpc('rendimiento_aliado', { p_dias: dias || 180 })); },
     cupoAliado: async function () { exigir(); var r = revisar(await sb.rpc('cupo_aliado')); return (r && r[0]) || null; },
     comisionesDe: async function (aliadoId) {
@@ -473,7 +476,7 @@
     aliadoLevelup: async function (usuarioId, nombre) { exigir(); revisar(await sb.from('aliados').update({ levelup_nombre: nombre || null }).eq('usuario_id', usuarioId)); },
     luAliadosNombres: async function () {
       exigir();
-      try { var r = revisar(await sb.from('lu_clientes').select('aliado').not('aliado', 'is', null).limit(5000)); return r.map(function (x) { return x.aliado; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); }
+      try { var r = revisar(await sb.from('lu_polizas').select('comercial').not('comercial', 'is', null).limit(5000)); return r.map(function (x) { return x.comercial; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); }
       catch (e) { return []; }
     },
     // Comisión genérica por ramo que ve quien quiere ser aliado (la fijan los administradores).

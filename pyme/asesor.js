@@ -277,8 +277,20 @@
         '<div class="fila2"><label>Nombre del aliado<input type="text" name="nombre" maxlength="120" value="' + E(a.nombre || p.nombre || '') + '"></label>' +
         '<label>% de comisión<input type="text" name="porcentaje" inputmode="decimal" maxlength="6" value="' + E(a.porcentaje == null ? '' : String(a.porcentaje)) + '"></label></div>' +
         '<label>Nombre del aliado en LevelUp<input type="text" name="levelup" maxlength="160" list="luAliadosLista" value="' + E(a.levelup_nombre || '') + '"></label>' +
+        '<p class="ayuda nivel-sug" data-nivel="' + E(id) + '"></p>' +
         '<div class="acciones"><button class="btn btn-s" type="submit">Guardar</button><button class="btn btn-t" type="button" data-quitar="1">Ya no es aliado</button></div><div class="msg"></div></form></div>';
     }).join('');
+    ids.forEach(function (id) {
+      L.nivelAliado(id).then(function (n) {
+        var z = cont.querySelector('[data-nivel="' + id + '"]'); if (!z || !n) return;
+        var act = aliados[id].porcentaje;
+        z.innerHTML = 'Nivel según producción: <b>' + E(n.nivel) + '</b> (' + E(String(n.nivel_porcentaje)) + ' %) · prima 12 meses ' + L.pesos(n.prima_12m) + (n.tasa != null ? ' · emisión ' + E(String(n.tasa)) + ' %' : '') +
+          (Number(act) !== Number(n.nivel_porcentaje) ? ' <button type="button" class="enlace" data-aplicar="' + E(String(n.nivel_porcentaje)) + '">Usar ' + E(String(n.nivel_porcentaje)) + ' %</button>' : '');
+        var b = z.querySelector('[data-aplicar]');
+        if (b) b.addEventListener('click', function () { var f = z.closest('form'); f.porcentaje.value = b.getAttribute('data-aplicar'); f.porcentaje.focus(); mensaje(f, 'Revise y oprima Guardar para aplicar.', true); });
+      }).catch(function () {});
+    });
+    pintarNiveles();
     cont.insertAdjacentHTML('beforeend', '<datalist id="luAliadosLista">' + nombresLu.map(function (n) { return '<option value="' + E(n) + '">'; }).join('') + '</datalist>');
     cont.querySelectorAll('form').forEach(function (f) {
       var id = f.getAttribute('data-id');
@@ -292,6 +304,29 @@
       f.querySelector('[data-quitar]').addEventListener('click', async function () {
         if (!window.confirm('¿Quitar esta cuenta como aliado? Sus clientes y negocios no se borran.')) return;
         try { await L.quitarAliado(id); await pintarAliados(); } catch (e) { mensaje(f, L.error(e)); }
+      });
+    });
+  }
+
+
+  // Escala de niveles de comisión (solo administrador).
+  async function pintarNiveles() {
+    var z = $('nivelesAliados'); if (!z) return;
+    var ns; try { ns = await L.nivelesAliado(); } catch (e) { z.innerHTML = ''; return; }
+    z.innerHTML = '<div class="tarjeta"><h3>Escala de niveles de comisión</h3><p class="ayuda">Prima neta emitida (sin IVA) en los últimos 12 meses y % de emisión sobre cotizaciones. El nivel que alcanza cada aliado aparece en su ficha; usted decide cuándo aplicarlo.</p>' +
+      ns.map(function (n) {
+        return '<form class="form f-nivel fila2" data-orden="' + n.orden + '"><label>Nivel<input name="nombre" value="' + E(n.nombre) + '" maxlength="40"></label>' +
+          '<label>Prima mínima<input name="prima" inputmode="numeric" value="' + E(String(n.prima_minima)) + '"></label>' +
+          '<label>Emisión mínima %<input name="tasa" inputmode="decimal" value="' + E(String(n.tasa_minima)) + '"></label>' +
+          '<label>% comisión<input name="pct" inputmode="decimal" value="' + E(String(n.porcentaje)) + '"></label>' +
+          '<label>Beneficios<input name="ben" maxlength="300" value="' + E(n.beneficios || '') + '"></label>' +
+          '<div class="acciones"><button class="btn btn-s" type="submit">Guardar</button></div><div class="msg"></div></form>';
+      }).join('') + '</div>';
+    z.querySelectorAll('.f-nivel').forEach(function (f) {
+      f.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        try { await L.guardarNivel(Number(f.getAttribute('data-orden')), { nombre: f.nombre.value.trim(), prima_minima: Number(f.prima.value.replace(/\D/g, '')) || 0, tasa_minima: Number(f.tasa.value.replace(',', '.')) || 0, porcentaje: Number(f.pct.value.replace(',', '.')), beneficios: f.ben.value.trim() }); mensaje(f, 'Guardado.', true); }
+        catch (e) { mensaje(f, L.error(e)); }
       });
     });
   }

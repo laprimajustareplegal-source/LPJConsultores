@@ -620,8 +620,8 @@
     var t = $('tRendimiento');
     if (!esAliado) { t.innerHTML = ''; return; }
     t.innerHTML = '<p class="nada">Cargando…</p>';
-    var ramos, cupo;
-    try { var r = await Promise.all([L.rendimientoAliado(180), L.cupoAliado()]); ramos = r[0] || []; cupo = r[1]; }
+    var ramos, cupo, nivel = null, niveles = [];
+    try { var r = await Promise.all([L.rendimientoAliado(180), L.cupoAliado(), L.nivelAliado().catch(function () { return null; }), L.nivelesAliado().catch(function () { return []; })]); ramos = r[0] || []; cupo = r[1]; nivel = r[2]; niveles = r[3] || []; }
     catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
     var color = { verde: 'sem-verde', amarillo: 'sem-amarillo', rojo: 'sem-rojo', 'en curso': 'sem-curso' };
     var texto = { verde: 'Va muy bien', amarillo: 'Hay que cerrar más', rojo: 'En riesgo', 'en curso': 'Aún pocas cotizaciones' };
@@ -631,7 +631,21 @@
       ? 'Tiene <b>' + c.disponibles + ' de 8</b> cotizaciones formales para empezar. Con su primera póliza emitida se le abre el cupo mensual.'
       : 'Este mes lleva <b>' + c.cotizaciones_mes + '</b> cotizaciones formales y le quedan <b>' + c.disponibles + '</b> (cupo de ' + c.cupo_mes + ': 10 por cada póliza emitida en los últimos 90 días, mínimo 4).';
     var barra = function (p) { var v = Math.max(0, Math.min(100, (Number(p) || 0) * 5)); return '<div class="barra-meta"><span style="width:' + v + '%"></span><i title="Meta 10 %"></i></div>'; };
-    t.innerHTML = '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
+    var nivelHtml = '';
+    if (nivel) {
+      var pctAct = nivel.porcentaje_actual == null ? nivel.nivel_porcentaje : nivel.porcentaje_actual;
+      var avance = nivel.siguiente ? Math.max(4, Math.min(100, 100 * (Number(nivel.prima_12m) || 0) / ((Number(nivel.prima_12m) || 0) + (Number(nivel.falta_prima) || 1)))) : 100;
+      nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Su nivel: ' + E(nivel.nivel) + ' · ' + E(String(pctAct).replace('.', ',')) + ' % de la comisión</h3>' +
+        '<p class="ayuda">' + E(nivel.nivel_beneficios || '') + '</p>' +
+        (nivel.siguiente ? '<div class="barra-nivel"><span style="width:' + avance + '%"></span></div>' +
+          '<p>Para subir a <b>' + E(nivel.siguiente) + '</b> (' + E(String(nivel.siguiente_porcentaje).replace('.', ',')) + ' %) le faltan <b>' + L.pesos(nivel.falta_prima) + '</b> de prima emitida en los últimos 12 meses' +
+          (Number(nivel.falta_tasa) > 0 ? ' y subir su emisión ' + E(String(nivel.falta_tasa).replace('.', ',')) + ' puntos' : '') + '.</p>'
+          : '<p>Está en el nivel más alto. ¡Gracias por su producción!</p>') +
+        (niveles.length ? '<details><summary>Ver la escala completa</summary><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Nivel</th><th class="num">Prima emitida en 12 meses</th><th class="num">Emisión mínima</th><th class="num">Su comisión</th><th>Beneficios</th></tr></thead><tbody>' +
+          niveles.map(function (n) { return '<tr><td><b>' + E(n.nombre) + '</b></td><td class="num">' + (Number(n.prima_minima) ? 'desde ' + L.pesos(n.prima_minima) : '—') + '</td><td class="num">' + (Number(n.tasa_minima) ? E(String(n.tasa_minima).replace('.', ',')) + ' %' : '—') + '</td><td class="num">' + E(String(n.porcentaje).replace('.', ',')) + ' %</td><td>' + E(n.beneficios || '') + '</td></tr>'; }).join('') +
+          '</tbody></table></div><p class="ayuda">La prima es sin IVA, de las pólizas emitidas con LPJ. El nivel se revisa cada trimestre y aplica a las pólizas nuevas.</p></details>' : '') + '</div>';
+    }
+    t.innerHTML = nivelHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
       '<div class="resumen-cartera">' +
         '<div><span>Cotizaciones pedidas</span><strong>' + c.cotizaciones_total + '</strong></div>' +
         '<div><span>Pólizas emitidas</span><strong>' + c.emisiones_total + '</strong></div>' +

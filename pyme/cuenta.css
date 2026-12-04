@@ -195,3 +195,5 @@ h3.sub{margin-top:18px}
 .barra-meta{position:relative;height:6px;background:#e9edf3;border-radius:4px;margin-top:4px;min-width:90px}
 .barra-meta span{position:absolute;left:0;top:0;bottom:0;background:var(--azul,#1644c8);border-radius:4px}
 .barra-meta i{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#1b2430}
+.barra-nivel{height:10px;background:#e9edf3;border-radius:6px;margin:10px 0 6px;overflow:hidden}.barra-nivel span{display:block;height:100%;background:linear-gradient(90deg,#1644c8,#2f6bff);border-radius:6px}
+.nivel-aliado details{margin-top:10px}.nivel-aliado summary{cursor:pointer;color:var(--azul-boton,#1644c8);font-weight:600}
