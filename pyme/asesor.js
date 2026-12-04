@@ -178,15 +178,23 @@
     t.innerHTML = '<p class="nada">Cargando…</p>'; r.innerHTML = '';
     var ps, fs;
     try { ps = await L.preguntasPendientes(); fs = await L.faqPorRevisar(); } catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
-    t.innerHTML = ps.length ? ps.map(function (p) {
-      return '<div class="tarjeta preg" data-id="' + p.id + '"><p><b>' + E(p.pregunta) + '</b>' + (p.veces > 1 ? ' <span class="badge">' + p.veces + ' veces</span>' : '') + '</p>' +
+    var areas = []; ps.forEach(function (p) { if (p.area && areas.indexOf(p.area) < 0) areas.push(p.area); });
+    var filtro = window.__filtroArea || '';
+    var lista = filtro ? ps.filter(function (p) { return p.area === filtro; }) : ps;
+    var dias = function (f) { return Math.floor((Date.now() - new Date(f).getTime()) / 86400000); };
+    var cab = '<div class="tarjeta"><label>Ver preguntas de <select id="filtroArea"><option value="">Todas las áreas (' + ps.length + ')</option>' +
+      areas.map(function (a) { var n = ps.filter(function (p) { return p.area === a; }).length; return '<option value="' + E(a) + '"' + (a === filtro ? ' selected' : '') + '>' + E(a) + ' (' + n + ')</option>'; }).join('') + '</select></label></div>';
+    t.innerHTML = cab + (lista.length ? lista.map(function (p) {
+      var d = dias(p.creado);
+      return '<div class="tarjeta preg" data-id="' + p.id + '"><p><b>' + E(p.pregunta) + '</b>' + (p.veces > 1 ? ' <span class="badge">' + p.veces + ' veces</span>' : '') + (d >= 2 ? ' <span class="badge" style="background:#fdecea;color:#b42318">' + d + ' días sin respuesta</span>' : '') + '</p>' +
         '<p class="ayuda">' + [p.area, p.aseguradora, p.producto, p.perfil ? 'Preguntó: ' + p.perfil : '', p.donde_buscar ? 'Buscar en: ' + p.donde_buscar : ''].filter(Boolean).map(E).join(' · ') + '</p>' +
         (p.contexto ? '<p class="ayuda"><i>' + E(p.contexto) + '</i></p>' : '') +
         '<form class="form f-resp"><label>Pregunta (puede mejorarla)<input type="text" name="pregunta" maxlength="600" value="' + E(p.pregunta) + '"></label>' +
         '<label>Respuesta<textarea name="respuesta" rows="4" maxlength="4000" placeholder="Pasos, documentos, plazos, canal o a quién acudir"></textarea></label>' +
         '<label>Quién la puede ver<select name="publico">' + PUBLICOS + '</select></label>' +
         '<div class="acciones"><button class="btn btn-s" type="submit">Guardar y enseñar</button> <button class="btn btn-t" type="button" data-descartar="' + p.id + '">Descartar</button></div><div class="msg"></div></form></div>';
-    }).join('') : '<div class="vacio">No hay preguntas pendientes. El asesor IA está al día.</div>';
+    }).join('') : '<div class="vacio">No hay preguntas pendientes. El asesor IA está al día.</div>');
+    $('filtroArea').addEventListener('change', function (ev) { window.__filtroArea = ev.target.value; pintarPreguntas(); });
     t.querySelectorAll('.f-resp').forEach(function (f) {
       f.addEventListener('submit', async function (ev) {
         ev.preventDefault();
