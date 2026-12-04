@@ -777,6 +777,7 @@
       }).join('') + '</ul>' : '<p class="nada">Sin comisión registrada.</p>') +
       '<form class="form" id="fComision" novalidate><h3 class="sub">Registrar comisión</h3>' +
       '<label>Póliza<select name="poliza">' + opcionesPoliza(polizas) + '</select></label>' +
+      '<div class="fila2"><label>% de comisión de la póliza (lo que paga la aseguradora)<input type="text" name="compol" inputmode="decimal" maxlength="6" placeholder="Ej. 13 en autos, 30 en cumplimiento"></label><p class="ayuda" id="pctSugerido"></p></div>' +
       '<div class="fila2"><label>Comisión que paga la aseguradora a LPJ (COP)<input type="text" name="base" inputmode="numeric" maxlength="20"></label><label>% para el aliado<input type="text" name="pct" inputmode="decimal" maxlength="6" value="' + E(ali.porcentaje == null ? '' : String(ali.porcentaje)) + '"></label></div>' +
       '<div class="fila2"><label>Valor para el aliado (COP)<input type="text" name="valor" inputmode="numeric" maxlength="20"></label><label>Nota<input type="text" name="nota" maxlength="200"></label></div>' +
       '<div class="msg" role="alert"></div><button class="btn btn-s" type="submit">Guardar comisión</button></form></div>';
@@ -844,6 +845,10 @@
         if (base && pct) fm.valor.value = String(Math.round(base * pct / 100));
       };
       fm.base.addEventListener('input', calc); fm.pct.addEventListener('input', calc);
+      fm.compol.addEventListener('change', async function () {
+        var c = Number(fm.compol.value.replace(',', '.')); if (!(c > 0)) return;
+        try { var r = await L.porcentajeParaPoliza(s.usuario_id, c); if (r) { fm.pct.value = String(r.porcentaje); $('pctSugerido').textContent = 'Sugerido ' + r.porcentaje + ' %: ' + r.motivo + '.'; calc(); } } catch (e) { /* queda el manual */ }
+      });
       fm.addEventListener('submit', async function (ev) {
         ev.preventDefault();
         var f = ev.target, b = f.querySelector('[type=submit]');
