@@ -617,6 +617,7 @@
       '<div class="tarjeta"><h3>Responder y actualizar</h3><form class="form" id="fActualizar" novalidate>' +
       '<label>Estado<select name="estado">' + Object.keys(L.ESTADOS).map(function (k) { return '<option value="' + k + '"' + (k === s.estado ? ' selected' : '') + '>' + E(L.ESTADOS[k]) + '</option>'; }).join('') + '</select></label>' +
       '<label>Nota para el cliente (la verá en su cuenta)<textarea name="nota" maxlength="2000" placeholder="Ej.: Le enviamos 3 opciones; la de AXA Colpatria mejora la RC y baja la prima."></textarea></label>' +
+      '<p class="ayuda"><button type="button" class="enlace" id="btnCarta">La aseguradora pide carta de nombramiento</button> (solo si la aseguradora la exige: llena la nota con el enlace a la carta prellenada).</p>' +
       '<div class="fila2"><label>Link de pago de la aseguradora<input type="url" name="link" placeholder="https://…" value="' + E(s.link_pago || '') + '"></label>' +
       '<label>Referencia de pago<input type="text" name="ref" maxlength="120" value="' + E(s.referencia_pago || '') + '"></label></div>' +
       '<div class="fila2"><label>Adjuntar archivos' + L.campoArchivo(true) + '</label>' +
@@ -672,6 +673,15 @@
     if ($('btnQuitarAliado')) $('btnQuitarAliado').addEventListener('click', async function () {
       this.disabled = true;
       try { await L.quitarAliado(s.usuario_id); await cargarAliados(); await abrir(s.id); } catch (e) { this.disabled = false; mensaje($('fAliado'), L.error(e)); }
+    });
+    if ($('btnCarta')) $('btnCarta').addEventListener('click', function () {
+      var f = $('fActualizar');
+      var aseg = window.prompt('¿Qué aseguradora pide la carta?', '') || '';
+      var ramos = window.prompt('¿Para qué seguros o ramos?', '') || '';
+      var url = location.origin + '/carta-nombramiento.html?' + new URLSearchParams({ tomador: p.empresa || p.nombre || '', nit: p.nit || '', aseguradora: aseg, ramos: ramos }).toString();
+      f.nota.value = (f.nota.value ? f.nota.value + '\n\n' : '') + 'Para continuar, ' + (aseg || 'la aseguradora') + ' nos pide una carta de nombramiento de LPJ Consultores como intermediario. Está prellenada aquí: ' + url + ' . Por favor imprímala, fírmela el representante legal y súbala en Documentos o respóndanos con ella. Apenas la tengamos seguimos con la cotización.';
+      if (f.estado.querySelector('option[value="ajustes_solicitados"]')) f.estado.value = 'ajustes_solicitados';
+      f.nota.focus();
     });
     $('fActualizar').addEventListener('submit', async function (ev) {
       ev.preventDefault();

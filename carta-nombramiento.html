@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carta de nombramiento de intermediario — LPJ Consultores</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon.png">
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000;background:#f3f5f9}
+.panel{max-width:760px;margin:24px auto;padding:20px 24px;background:#fff;border:1px solid #dde3ee;border-radius:12px}
+.panel h1{font-size:1.25rem;margin:0 0 6px;color:#0f2060}
+.panel p{margin:0 0 14px;color:#4a5568;font-size:.95rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:#333;gap:4px}
+input,textarea{font:inherit;padding:8px 10px;border:1px solid #c8d0de;border-radius:8px}
+.full{grid-column:1/-1}
+.btn{margin-top:14px;background:#1644c8;color:#fff;border:0;border-radius:8px;padding:11px 20px;font-weight:700;font-size:1rem;cursor:pointer}
+.carta{max-width:760px;margin:0 auto 40px;background:#fff;padding:60px 70px;min-height:900px;box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:11.5pt;line-height:1.55}
+.carta p{margin:0 0 14px}
+.firma{margin-top:70px;border-top:1px solid #000;width:300px;padding-top:6px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.carta{padding:30px 24px}}
+@media print{body{background:#fff}.panel{display:none}.carta{box-shadow:none;margin:0;padding:30px 40px}}
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>Carta de nombramiento de intermediario</h1>
+  <p>La aseguradora pide esta carta para cotizar o emitir con LPJ Consultores como intermediario. Complete los datos, imprímala o guárdela en PDF, fírmela el representante legal (o el tomador) y súbala en su cuenta o envíela por el chat.</p>
+  <form id="f" class="grid">
+    <label>Ciudad<input name="ciudad" value="Bogotá"></label>
+    <label>Aseguradora<input name="aseguradora" placeholder="Ej. AXA Colpatria Seguros S.A."></label>
+    <label>Tomador (empresa o persona)<input name="tomador"></label>
+    <label>NIT o cédula<input name="nit"></label>
+    <label class="full">Seguros o ramos que cubre el nombramiento<input name="ramos" placeholder="Ej. póliza PYME y responsabilidad civil extracontractual"></label>
+    <label>Firma (nombre)<input name="firmante"></label>
+    <label>Cargo<input name="cargo" value="Representante legal"></label>
+  </form>
+  <button class="btn" type="button" id="imprimir">Imprimir o guardar en PDF</button>
+</div>
+
+<div class="carta" id="carta"></div>
+
+<script>
+(function () {
+  var f = document.getElementById('f');
+  var q = new URLSearchParams(location.search);
+  ['ciudad', 'aseguradora', 'tomador', 'nit', 'ramos', 'firmante', 'cargo'].forEach(function (k) { if (q.get(k)) f[k].value = q.get(k); });
+  function e(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function v(k, ph) { var x = f[k].value.trim(); return x ? e(x) : '<span style="color:#999">' + ph + '</span>'; }
+  function fecha() { return new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function pintar() {
+    document.getElementById('carta').innerHTML =
+      '<p>' + v('ciudad', 'Ciudad') + ', ' + fecha() + '</p>' +
+      '<p>Señores<br><b>' + v('aseguradora', 'Nombre de la aseguradora') + '</b><br>Ciudad</p>' +
+      '<p><b>Referencia: Nombramiento de intermediario de seguros</b></p>' +
+      '<p>Respetados señores:</p>' +
+      '<p>' + v('tomador', 'Nombre del tomador') + ', identificado(a) con NIT o cédula ' + v('nit', 'número') + ', por medio de la presente designa a <b>LA PRIMA JUSTA LTDA. (LPJ Consultores)</b>, NIT 901.585.790-9, agencia de seguros, como su intermediario para la cotización, colocación, administración y manejo de ' + v('ramos', 'los seguros o ramos') + ', a partir de la fecha.</p>' +
+      '<p>Les solicitamos atender a LPJ Consultores en todo lo relacionado con estos seguros, incluidas cotizaciones, expedición, renovaciones, modificaciones y reclamaciones. Este nombramiento deja sin efecto cualquier designación anterior de intermediario para los mismos seguros.</p>' +
+      '<p>Cordialmente,</p>' +
+      '<div class="firma">' + v('firmante', 'Nombre de quien firma') + '<br>' + v('cargo', 'Cargo') + '<br>' + v('tomador', 'Tomador') + ' · ' + v('nit', 'NIT') + '</div>';
+  }
+  f.addEventListener('input', pintar);
+  document.getElementById('imprimir').addEventListener('click', function () { pintar(); window.print(); });
+  pintar();
+})();
+</script>
+</body>
+</html>
