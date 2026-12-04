@@ -93,3 +93,5 @@ returns void language sql security definer set search_path = '' as $$
   update public.faq set veces = veces + 1 where id = any (p_ids);
 $$;
 revoke all on function public.sumar_uso_faq(bigint[]) from public, anon, authenticated;
+
+alter table public.preguntas_nuevas add column if not exists respuesta_enviada boolean not null default false;
