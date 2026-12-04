@@ -620,8 +620,8 @@
     var t = $('tRendimiento');
     if (!esAliado) { t.innerHTML = ''; return; }
     t.innerHTML = '<p class="nada">Cargando…</p>';
-    var ramos, cupo, nivel = null, niveles = [];
-    try { var r = await Promise.all([L.rendimientoAliado(180), L.cupoAliado(), L.nivelAliado().catch(function () { return null; }), L.nivelesAliado().catch(function () { return []; })]); ramos = r[0] || []; cupo = r[1]; nivel = r[2]; niveles = r[3] || []; }
+    var ramos, cupo, nivel = null, niveles = [], tiempos = null;
+    try { var r = await Promise.all([L.rendimientoAliado(180), L.cupoAliado(), L.nivelAliado().catch(function () { return null; }), L.nivelesAliado().catch(function () { return []; }), L.tiemposLpj().catch(function () { return null; })]); ramos = r[0] || []; cupo = r[1]; nivel = r[2]; niveles = r[3] || []; tiempos = r[4]; }
     catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
     var color = { verde: 'sem-verde', amarillo: 'sem-amarillo', rojo: 'sem-rojo', 'en curso': 'sem-curso' };
     var texto = { verde: 'Va muy bien', amarillo: 'Hay que cerrar más', rojo: 'En riesgo', 'en curso': 'Aún pocas cotizaciones' };
@@ -645,7 +645,14 @@
           niveles.map(function (n) { return '<tr><td><b>' + E(n.nombre) + '</b></td><td class="num">' + (Number(n.prima_minima) ? 'desde ' + L.pesos(n.prima_minima) : '—') + '</td><td class="num">' + (Number(n.tasa_minima) ? E(String(n.tasa_minima).replace('.', ',')) + ' %' : '—') + '</td><td class="num">' + E(String(n.porcentaje).replace('.', ',')) + ' %</td><td>' + E(n.beneficios || '') + '</td></tr>'; }).join('') +
           '</tbody></table></div><p class="ayuda">La prima es sin IVA, de las pólizas emitidas con LPJ. El nivel se revisa cada trimestre y aplica a las pólizas nuevas.</p></details>' : '') + '</div>';
     }
-    t.innerHTML = nivelHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
+    var horas = function (h) { h = Number(h); if (!(h >= 0)) return '—'; return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 24 ? String(Math.round(h * 10) / 10).replace('.', ',') + ' h' : String(Math.round(h / 24 * 10) / 10).replace('.', ',') + ' días'; };
+    var velHtml = tiempos ? '<div class="tarjeta"><h3>Así le respondemos</h3><div class="resumen-cartera">' +
+      '<div><span>Primera respuesta del equipo (mediana, 90 días)</span><strong>' + horas(tiempos.mediana_horas) + '</strong></div>' +
+      '<div><span>Solicitudes respondidas el mismo día</span><strong>' + (tiempos.pct_mismo_dia == null ? '—' : tiempos.pct_mismo_dia + ' %') + '</strong></div>' +
+      (tiempos.mis_solicitudes ? '<div><span>Sus solicitudes (mediana)</span><strong>' + horas(tiempos.mi_mediana_horas) + '</strong></div>' : '') +
+      '<div><span>Pago de comisiones</span><strong>Los 30 de cada mes</strong></div></div>' +
+      '<p class="ayuda">Lo que llega antes de las 2:30 p. m. se atiende el mismo día hábil. Lo que depende de la aseguradora sigue sus tiempos, y aquí le mostramos el avance.</p></div>' : '';
+    t.innerHTML = nivelHtml + velHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
       '<div class="resumen-cartera">' +
         '<div><span>Cotizaciones pedidas</span><strong>' + c.cotizaciones_total + '</strong></div>' +
         '<div><span>Pólizas emitidas</span><strong>' + c.emisiones_total + '</strong></div>' +
