@@ -36,6 +36,7 @@
     $('btnAliados').addEventListener('click', verAliados);
     if ($('btnHistorico')) $('btnHistorico').addEventListener('click', function () { historico(true); });
     $('btnFormularios').addEventListener('click', verFormularios);
+    $('btnPreguntas').addEventListener('click', verPreguntas);
     $('fNuevoFormulario').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var f = ev.target, a = f.archivo.files && f.archivo.files[0], b = f.querySelector('[type=submit]');
@@ -121,14 +122,15 @@
     ['vPanel', 'btnSalir', 'btnRecargar'].forEach(function (i) { ver(i, true); });
     try { esAdmin = await L.esAdmin(); } catch (e) { esAdmin = false; }
     ['btnResumen', 'btnAliados', 'btnEquipo'].forEach(function (i) { ver(i, esAdmin); });
-    ['btnSolicitudes', 'btnFormularios'].forEach(function (i) { ver(i, true); });
+    ['btnSolicitudes', 'btnFormularios', 'btnPreguntas'].forEach(function (i) { ver(i, true); });
+    if (location.hash === '#preguntas') verPreguntas();
     await cargar();
     window.setInterval(refrescarLista, 90000);
   }
 
   var esAdmin = false;
   function vista(id) {
-    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios'].forEach(function (v) { ver(v, v === id); });
+    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas'].forEach(function (v) { ver(v, v === id); });
   }
 
   async function verAliados() {
@@ -163,6 +165,59 @@
       f.querySelector('[data-quitar]').addEventListener('click', async function () {
         if (!window.confirm('¿Quitar el ramo ' + ramo + ' de la tabla?')) return;
         try { await L.quitarComisionGenerica(ramo); await pintarComGen(); } catch (e) { mensaje(f, L.error(e)); }
+      });
+    });
+  }
+
+
+  // ---------- Preguntas para enseñarle al asesor IA ----------
+  var PUBLICOS = '<option value="todos">Todos (clientes, aliados y equipo)</option><option value="aliado">Solo aliados</option><option value="cliente">Solo clientes</option><option value="equipo">Solo equipo (interno)</option>';
+  async function verPreguntas() { vista('vPreguntas'); await pintarPreguntas(); }
+  async function pintarPreguntas() {
+    var t = $('listaPreguntas'), r = $('listaFaqRevisar');
+    t.innerHTML = '<p class="nada">Cargando…</p>'; r.innerHTML = '';
+    var ps, fs;
+    try { ps = await L.preguntasPendientes(); fs = await L.faqPorRevisar(); } catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    t.innerHTML = ps.length ? ps.map(function (p) {
+      return '<div class="tarjeta preg" data-id="' + p.id + '"><p><b>' + E(p.pregunta) + '</b>' + (p.veces > 1 ? ' <span class="badge">' + p.veces + ' veces</span>' : '') + '</p>' +
+        '<p class="ayuda">' + [p.area, p.aseguradora, p.producto, p.perfil ? 'Preguntó: ' + p.perfil : '', p.donde_buscar ? 'Buscar en: ' + p.donde_buscar : ''].filter(Boolean).map(E).join(' · ') + '</p>' +
+        (p.contexto ? '<p class="ayuda"><i>' + E(p.contexto) + '</i></p>' : '') +
+        '<form class="form f-resp"><label>Pregunta (puede mejorarla)<input type="text" name="pregunta" maxlength="600" value="' + E(p.pregunta) + '"></label>' +
+        '<label>Respuesta<textarea name="respuesta" rows="4" maxlength="4000" placeholder="Pasos, documentos, plazos, canal o a quién acudir"></textarea></label>' +
+        '<label>Quién la puede ver<select name="publico">' + PUBLICOS + '</select></label>' +
+        '<div class="acciones"><button class="btn btn-s" type="submit">Guardar y enseñar</button> <button class="btn btn-t" type="button" data-descartar="' + p.id + '">Descartar</button></div><div class="msg"></div></form></div>';
+    }).join('') : '<div class="vacio">No hay preguntas pendientes. El asesor IA está al día.</div>';
+    t.querySelectorAll('.f-resp').forEach(function (f) {
+      f.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var id = Number(f.closest('.preg').getAttribute('data-id'));
+        if (f.respuesta.value.trim().length < 10) { f.querySelector('.msg').textContent = 'Escriba la respuesta.'; return; }
+        try { await L.responderPregunta(id, f.respuesta.value.trim(), f.publico.value, f.pregunta.value.trim()); f.closest('.preg').remove(); }
+        catch (e) { f.querySelector('.msg').textContent = L.error(e); }
+      });
+    });
+    t.querySelectorAll('[data-descartar]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        try { await L.descartarPregunta(Number(b.getAttribute('data-descartar'))); b.closest('.preg').remove(); } catch (e) { alert(L.error(e)); }
+      });
+    });
+    r.innerHTML = fs.length ? fs.map(function (f) {
+      return '<form class="form f-faq" data-id="' + f.id + '"><label>Pregunta<input type="text" name="pregunta" maxlength="600" value="' + E(f.pregunta) + '"></label>' +
+        '<label>Respuesta<textarea name="respuesta" rows="3" maxlength="4000">' + E(f.respuesta) + '</textarea></label>' +
+        '<p class="ayuda">' + [f.aseguradora, f.producto].filter(Boolean).map(E).join(' · ') + '</p>' +
+        '<label>Quién la puede ver<select name="publico">' + PUBLICOS.replace('value="' + f.publico + '"', 'value="' + f.publico + '" selected') + '</select></label>' +
+        '<div class="acciones"><button class="btn btn-s" type="submit">Aprobar</button> <button class="btn btn-t" type="button" data-borrar="' + f.id + '">Borrar</button></div><div class="msg"></div></form>';
+    }).join('<hr>') : '<p class="nada">Nada por revisar.</p>';
+    r.querySelectorAll('.f-faq').forEach(function (f) {
+      f.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        try { await L.guardarFaq(Number(f.getAttribute('data-id')), { pregunta: f.pregunta.value.trim(), respuesta: f.respuesta.value.trim(), publico: f.publico.value, aprobada: true }); f.remove(); }
+        catch (e) { f.querySelector('.msg').textContent = L.error(e); }
+      });
+    });
+    r.querySelectorAll('[data-borrar]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        try { await L.borrarFaq(Number(b.getAttribute('data-borrar'))); b.closest('.f-faq').remove(); } catch (e) { alert(L.error(e)); }
       });
     });
   }

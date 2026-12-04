@@ -20,6 +20,7 @@
     <button class="btn btn-s oculto" id="btnSolicitudes" type="button">Solicitudes</button>
     <button class="btn btn-s oculto" id="btnAliados" type="button">Aliados</button>
     <button class="btn btn-s oculto" id="btnFormularios" type="button">Formularios</button>
+    <button class="btn btn-s oculto" id="btnPreguntas" type="button">Preguntas</button>
     <button class="btn btn-s oculto" id="btnEquipo" type="button">Equipo</button>
     <button class="btn btn-s oculto" id="btnRecargar" type="button">Actualizar</button>
     <button class="btn btn-t oculto" id="btnSalir" type="button">Salir</button>
@@ -102,6 +103,14 @@
     </div>
     <div id="listaFormularios"></div>
   </section>
+  <section class="oculto" id="vPreguntas">
+    <div class="tarjeta">
+      <h3>Enséñele al asesor IA</h3>
+      <p class="ayuda">Estas son preguntas del día a día que el asesor IA no supo responder con seguridad (de clientes, aliados, el equipo o los correos). Al responderlas, el asesor IA las aprende y deja de preguntárselas a ustedes. Responda en general, sin datos de clientes, y diga dónde se consigue lo que piden (aseguradora, portal, plazos, documentos).</p>
+    </div>
+    <div id="listaPreguntas"></div>
+    <div class="tarjeta"><h3>Respuestas sacadas de los correos, por revisar</h3><p class="ayuda">El asesor IA las encontró en los correos del equipo, pero dependen de un caso puntual. Apruebe las que sirvan para todos (puede editarlas) y borre las demás.</p><div id="listaFaqRevisar"></div></div>
+  </section>
   <section class="oculto" id="vPanel">
     <div class="contadores" id="contadores"></div>
     <div class="panel">
@@ -117,8 +126,8 @@
 
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
-<script src="pyme/datos.js?v=20261126b"></script>
-<script src="pyme/asesor.js?v=20261203a"></script>
+<script src="pyme/datos.js?v=20261203q"></script>
+<script src="pyme/asesor.js?v=20261203q"></script>
 <script src="pyme/chat-flotante.js?v=20261122c"></script>
 <script src="pyme/chat-pyme.js?v=20261130b"></script>
 </body>

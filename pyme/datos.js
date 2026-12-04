@@ -384,6 +384,13 @@
       if (!id) return [];
       return revisar(await sb.from('cartera').select('*').eq('usuario_id', id).neq('estado', 'anulada').order('fecha_limite', { ascending: true, nullsFirst: false }));
     },
+    preguntasPendientes: async function () { exigir(); return revisar(await sb.from('preguntas_nuevas').select('*').eq('estado', 'pendiente').order('veces', { ascending: false }).order('creado', { ascending: false }).limit(200)); },
+    responderPregunta: async function (id, respuesta, publico, pregunta) { exigir(); return revisar(await sb.rpc('responder_pregunta', { p_id: id, p_respuesta: respuesta, p_publico: publico || 'todos', p_pregunta: pregunta || null })); },
+    descartarPregunta: async function (id) { exigir(); return revisar(await sb.from('preguntas_nuevas').update({ estado: 'descartada' }).eq('id', id).select()); },
+    faqPorRevisar: async function () { exigir(); return revisar(await sb.from('faq').select('id,pregunta,respuesta,publico,aseguradora,producto,fuente,creado').eq('aprobada', false).order('creado', { ascending: false }).limit(200)); },
+    faqTodas: async function (texto) { exigir(); var q = sb.from('faq').select('id,pregunta,respuesta,publico,aseguradora,producto,fuente,veces,aprobada').order('veces', { ascending: false }).limit(300); if (texto) q = q.ilike('pregunta', '%' + texto.replace(/[%_,()]/g, ' ') + '%'); return revisar(await q); },
+    guardarFaq: async function (id, cambios) { exigir(); return revisar(await sb.from('faq').update(Object.assign({ actualizado: new Date().toISOString() }, cambios)).eq('id', id).select()); },
+    borrarFaq: async function (id) { exigir(); revisar(await sb.from('faq').delete().eq('id', id)); },
     rendimientoAliado: async function (dias) { exigir(); return revisar(await sb.rpc('rendimiento_aliado', { p_dias: dias || 180 })); },
     cupoAliado: async function () { exigir(); var r = revisar(await sb.rpc('cupo_aliado')); return (r && r[0]) || null; },
     comisionesDe: async function (aliadoId) {
