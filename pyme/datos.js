@@ -384,6 +384,8 @@
       if (!id) return [];
       return revisar(await sb.from('cartera').select('*').eq('usuario_id', id).neq('estado', 'anulada').order('fecha_limite', { ascending: true, nullsFirst: false }));
     },
+    rendimientoAliado: async function (dias) { exigir(); return revisar(await sb.rpc('rendimiento_aliado', { p_dias: dias || 180 })); },
+    cupoAliado: async function () { exigir(); var r = revisar(await sb.rpc('cupo_aliado')); return (r && r[0]) || null; },
     comisionesDe: async function (aliadoId) {
       exigir();
       var id = aliadoId || (await LPJ.usuario() || {}).id;

@@ -189,3 +189,9 @@ h3.sub{margin-top:18px}
 
 .chat-reg{border-top:1px solid var(--gris-borde);padding:10px 0}.chat-reg summary{cursor:pointer;line-height:1.5}.chat-txt{margin-top:8px;padding:10px 12px;background:#f6f7fa;border-radius:10px;max-height:420px;overflow:auto}.chat-txt p{margin:0 0 8px;white-space:pre-wrap}
 .lu-res{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--gris-borde)}.lu-res span{font-size:.86rem}.contador-sep{background:#eef2fb}
+
+/* Rendimiento del aliado */
+.sem-verde{background:#e7f6ec;color:#1b7a3d}.sem-amarillo{background:#fff4d6;color:#8a5a00}.sem-rojo{background:#fdecea;color:#b42318}.sem-curso{background:#eef2fb;color:#3b4a6b}
+.barra-meta{position:relative;height:6px;background:#e9edf3;border-radius:4px;margin-top:4px;min-width:90px}
+.barra-meta span{position:absolute;left:0;top:0;bottom:0;background:var(--azul,#1644c8);border-radius:4px}
+.barra-meta i{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#1b2430}

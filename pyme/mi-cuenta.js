@@ -215,7 +215,8 @@
   function pestanaPortal(t) {
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('act', b.getAttribute('data-t') === t); });
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
-    ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones');
+    ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento');
+    if (t === 'rendimiento') pintarRendimiento();
     if (t === 'cartera') pintarCartera();
     if (t === 'comisiones') pintarComisiones();
     ver('tConversaciones', t === 'conversaciones'); ver('tDatos', t === 'datos');
@@ -229,7 +230,7 @@
     var nombre = perfil && perfil.nombre ? perfil.nombre.split(' ')[0] : '';
     $('hola').textContent = 'Hola' + (nombre ? ', ' + nombre : '');
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
-    ver('tabComisiones', esAliado);
+    ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado);
   }
 
   async function mostrarPortal() {
@@ -612,6 +613,41 @@
       '<div class="' + (vencido ? 'alerta' : '') + '"><span>Vencido</span><strong>' + L.pesos(vencido) + '</strong></div></div>' +
       '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Póliza y cuota</th><th class="num">Valor</th><th>Pagar antes de</th><th>Estado</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
       '<p class="ayuda">Si una póliza no se paga a tiempo, la aseguradora puede cancelarla. ¿Necesita el link de pago o financiar? Escríbanos por WhatsApp al ' + E(C.whatsappVisible || '') + '.</p></div>';
+  }
+
+  // ---------- Rendimiento (aliados): cotizaciones vs. emisiones por ramo, meta 10 % ----------
+  async function pintarRendimiento() {
+    var t = $('tRendimiento');
+    if (!esAliado) { t.innerHTML = ''; return; }
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var ramos, cupo;
+    try { var r = await Promise.all([L.rendimientoAliado(180), L.cupoAliado()]); ramos = r[0] || []; cupo = r[1]; }
+    catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    var color = { verde: 'sem-verde', amarillo: 'sem-amarillo', rojo: 'sem-rojo', 'en curso': 'sem-curso' };
+    var texto = { verde: 'Va muy bien', amarillo: 'Hay que cerrar más', rojo: 'En riesgo', 'en curso': 'Aún pocas cotizaciones' };
+    var c = cupo || { cotizaciones_total: 0, emisiones_total: 0, tasa_total: null, disponibles: 8, cupo_mes: 8, cotizaciones_mes: 0, etapa: 'inicio', estado: 'en curso' };
+    var tasa = c.tasa_total == null ? '—' : String(c.tasa_total).replace('.', ',') + ' %';
+    var cupoTxt = c.etapa === 'inicio'
+      ? 'Tiene <b>' + c.disponibles + ' de 8</b> cotizaciones formales para empezar. Con su primera póliza emitida se le abre el cupo mensual.'
+      : 'Este mes lleva <b>' + c.cotizaciones_mes + '</b> cotizaciones formales y le quedan <b>' + c.disponibles + '</b> (cupo de ' + c.cupo_mes + ': 10 por cada póliza emitida en los últimos 90 días, mínimo 4).';
+    var barra = function (p) { var v = Math.max(0, Math.min(100, (Number(p) || 0) * 5)); return '<div class="barra-meta"><span style="width:' + v + '%"></span><i title="Meta 10 %"></i></div>'; };
+    t.innerHTML = '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
+      '<div class="resumen-cartera">' +
+        '<div><span>Cotizaciones pedidas</span><strong>' + c.cotizaciones_total + '</strong></div>' +
+        '<div><span>Pólizas emitidas</span><strong>' + c.emisiones_total + '</strong></div>' +
+        '<div class="' + (c.estado === 'rojo' ? 'alerta' : '') + '"><span>Emisión sobre cotización (meta 10 %)</span><strong>' + tasa + '</strong></div>' +
+        '<div><span>Cotizaciones formales disponibles</span><strong>' + c.disponibles + '</strong></div>' +
+      '</div><p class="ayuda">' + cupoTxt + ' Los valores estimados que le da el asesor IA son ilimitados y no gastan cupo.</p></div>' +
+      '<div class="tarjeta"><h3>Por ramo (últimos 6 meses)</h3>' +
+      (ramos.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Ramo</th><th class="num">Cotizadas</th><th class="num">Emitidas</th><th class="num">Prima emitida</th><th>Emisión</th><th>Estado</th></tr></thead><tbody>' +
+        ramos.map(function (x) {
+          return '<tr><td><b>' + E(x.ramo) + '</b></td><td class="num">' + x.cotizaciones + '</td><td class="num">' + x.emisiones + '</td>' +
+            '<td class="num">' + (Number(x.prima_emitida) ? L.pesos(x.prima_emitida) : '—') + '</td>' +
+            '<td>' + (x.tasa == null ? '—' : String(x.tasa).replace('.', ',') + ' %') + barra(x.tasa) + '</td>' +
+            '<td><span class="badge ' + (color[x.semaforo] || '') + '">' + (texto[x.semaforo] || E(x.semaforo)) + '</span></td></tr>';
+        }).join('') + '</tbody></table></div>'
+        : '<div class="vacio">Cuando pida su primera cotización, aquí verá cuánto cotiza y cuánto emite en cada ramo.</div>') +
+      '<p class="ayuda">La meta es emitir al menos 1 de cada 10 cotizaciones en cada ramo. Cotice con el negocio claro: datos completos, fecha de vencimiento y la intención real del cliente. Presente siempre la cotización en una llamada y haga seguimiento a las 48 horas. Si quiere practicar el cierre, pídaselo al asesor IA.</p></div>';
   }
 
   // ---------- Comisiones (aliados) ----------
