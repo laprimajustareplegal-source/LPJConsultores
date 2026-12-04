@@ -393,6 +393,14 @@
     borrarFaq: async function (id) { exigir(); revisar(await sb.from('faq').delete().eq('id', id)); },
     nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
     guardarNivel: async function (orden, c) { exigir(); return revisar(await sb.from('niveles_aliado').update(c).eq('orden', orden).select()); },
+    misOportunidades: async function () { exigir(); return revisar(await sb.from('oportunidades').select('*').order('proximo_seguimiento', { ascending: true, nullsFirst: false }).order('actualizado', { ascending: false }).limit(1000)); },
+    guardarOportunidad: async function (id, datos) {
+      exigir(); datos = Object.assign({}, datos, { actualizado: new Date().toISOString() });
+      if (id) return revisar(await sb.from('oportunidades').update(datos).eq('id', id).select().single());
+      return revisar(await sb.from('oportunidades').insert(datos).select().single());
+    },
+    borrarOportunidad: async function (id) { exigir(); revisar(await sb.from('oportunidades').delete().eq('id', id)); },
+    renovacionesAliado: async function (dias) { exigir(); return revisar(await sb.rpc('renovaciones_aliado', { p_dias: dias || 60 })); },
     tiemposLpj: async function () { exigir(); var r = revisar(await sb.rpc('tiempos_lpj', { p_dias: 90 })); return (r && r[0]) || null; },
     nivelesAliado: async function () { exigir(); return revisar(await sb.from('niveles_aliado').select('*').order('orden')); },
     rendimientoAliado: async function (dias) { exigir(); return revisar(await sb.rpc('rendimiento_aliado', { p_dias: dias || 180 })); },

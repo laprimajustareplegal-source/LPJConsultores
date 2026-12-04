@@ -197,3 +197,14 @@ h3.sub{margin-top:18px}
 .barra-meta i{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#1b2430}
 .barra-nivel{height:10px;background:#e9edf3;border-radius:6px;margin:10px 0 6px;overflow:hidden}.barra-nivel span{display:block;height:100%;background:linear-gradient(90deg,#1644c8,#2f6bff);border-radius:6px}
 .nivel-aliado details{margin-top:10px}.nivel-aliado summary{cursor:pointer;color:var(--azul-boton,#1644c8);font-weight:600}
+
+/* CRM del aliado */
+.tablero-opos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:18px}
+.col-opo{background:var(--gris-fondo,#f5f7fb);border-radius:12px;padding:10px;min-height:120px}
+.col-opo h4{margin:2px 4px 10px;font-size:.88rem;color:var(--azul-oscuro,#0f2060);display:flex;justify-content:space-between}
+.col-opo h4 span{background:#fff;border-radius:10px;padding:0 8px;font-size:.78rem}
+.opo{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e3e8f2;border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;font:inherit}
+.opo:hover,.opo:focus-visible{border-color:var(--azul-boton,#1644c8);outline:none}
+.opo b{display:block;font-size:.92rem}.opo small{display:block;color:#5b6478;font-size:.78rem;margin-top:2px}
+.opo .seg{color:#1644c8}.opo-tarde{border-left:4px solid #b42318}.opo-tarde .seg{color:#b42318;font-weight:600}
+.opos-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
