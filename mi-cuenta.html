@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="pyme/cuenta.css?v=20261205b">
+<link rel="stylesheet" href="pyme/cuenta.css?v=20261206a">
 <link rel="stylesheet" href="pyme/chat-pyme.css?v=20261126a">
 <link rel="stylesheet" href="pyme/chat-flotante.css?v=20261122c">
 </head>
@@ -82,6 +82,8 @@
       <div><h1 id="hola">Hola</h1><p id="holaSub"></p></div>
     </div>
     <nav class="tabs">
+      <button type="button" data-t="inicio" class="oculto" id="tabInicio">Inicio</button>
+      <button type="button" data-t="academia" class="oculto" id="tabAcademia">Academia</button>
       <button type="button" class="act" data-t="solicitudes">Solicitudes</button>
       <button type="button" data-t="polizas">Pólizas</button>
       <button type="button" data-t="cartera">Pagos</button>
@@ -92,6 +94,8 @@
       <button type="button" data-t="conversaciones">Conversaciones</button>
       <button type="button" data-t="datos">Mis datos</button>
     </nav>
+    <div id="tInicio" class="oculto"></div>
+    <div id="tAcademia" class="oculto"></div>
     <div id="tSolicitudes"></div>
     <div id="tPolizas" class="oculto"></div>
     <div id="tCartera" class="oculto"></div>
@@ -129,8 +133,9 @@
 
 <script src="pyme/config.js?v=20261203a"></script><script src="pyme/medicion.js?v=1" defer></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
-<script src="pyme/datos.js?v=20261205c"></script>
-<script src="pyme/mi-cuenta.js?v=20261205b"></script>
+<script src="pyme/academia-catalogo.js?v=1"></script>
+<script src="pyme/datos.js?v=20261206a"></script>
+<script src="pyme/mi-cuenta.js?v=20261206a"></script>
 <script src="pyme/chat-flotante.js?v=20261122c"></script>
 <script src="pyme/chat-pyme.js?v=20261205e"></script>
 <script>

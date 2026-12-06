@@ -211,3 +211,81 @@ h3.sub{margin-top:18px}
 .item-txt .prio{display:block;margin-top:2px;font-size:.72rem;font-weight:600}
 .prio-1{color:#15803d}.prio-2{color:#6b7280}.prio-3{color:#b45309}
 .aviso-control{border-left:4px solid #b45309}.aviso-control ul{margin:.4rem 0 .4rem 1.1rem}
+
+/* ===================== Portal del aliado: espacio de trabajo profesional ===================== */
+body.portal-aliado{background:#f4f6fa}
+body.portal-aliado .cab{background:#0b1222;border-bottom:0}
+body.portal-aliado .cab-in{max-width:1320px}
+body.portal-aliado .cab-in img{filter:brightness(0) invert(1)}
+body.portal-aliado .cab-tit{color:#fff;font-weight:600}
+body.portal-aliado .cab .btn-s{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+body.portal-aliado .cab .btn-t{color:rgba(255,255,255,.8)}
+body.portal-aliado .cont{max-width:1320px}
+body.portal-aliado #vPortal{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-areas:"saludo saludo" "menu contenido";column-gap:28px;align-items:start}
+body.portal-aliado #vPortal.oculto{display:none}
+body.portal-aliado .saludo{grid-area:saludo;margin-bottom:22px}
+body.portal-aliado .saludo h1{font-family:'Inter',system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#0b1222}
+body.portal-aliado .tabs{grid-area:menu;flex-direction:column;gap:2px;border:0;margin:0;position:sticky;top:84px;background:#fff;border:1px solid var(--gris-borde);border-radius:14px;padding:8px;overflow:visible}
+body.portal-aliado .tabs button{text-align:left;border:0;border-radius:9px;padding:10px 12px;font-weight:500;color:#344054}
+body.portal-aliado .tabs button:hover{background:#f4f6fa;color:#0b1222}
+body.portal-aliado .tabs button.act{background:#eef3ff;color:var(--azul-boton);font-weight:600}
+body.portal-aliado .tabs button:focus-visible{outline:2px solid var(--azul-boton);outline-offset:1px}
+body.portal-aliado #vPortal>div{grid-column:2;min-width:0}
+body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+@media (max-width:900px){
+  body.portal-aliado #vPortal{display:block}
+  body.portal-aliado .tabs{position:static;flex-direction:row;overflow-x:auto;margin-bottom:16px;padding:6px}
+  body.portal-aliado .tabs button{white-space:nowrap}
+}
+
+/* Inicio */
+.ini-cab{display:grid;grid-template-columns:minmax(220px,1fr) 3fr;gap:14px;margin-bottom:14px}
+.ini-nivel{background:#0b1222;color:#fff;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.ini-nivel .ini-etq{font-size:.78rem;color:#9aa6c2}
+.ini-nivel strong{font-size:1.8rem;font-weight:700;letter-spacing:-.02em}
+.ini-nivel span{color:#d6def5;font-size:.92rem}
+.ini-nivel small{color:#9aa6c2;font-size:.78rem;margin-top:8px}
+.ini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ini-kpis>div{background:#fff;border:1px solid var(--gris-borde);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.ini-kpis>div.alerta{border-color:#f5c26b;background:#fffaf0}
+.ini-kpis span{font-size:.78rem;color:var(--gris-texto)}
+.ini-kpis strong{font-size:1.6rem;color:#0b1222;letter-spacing:-.02em}
+.ini-kpis small{font-size:.76rem;color:var(--gris-texto)}
+.ini-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;align-items:start}
+.ini-grid .tarjeta{margin:0}
+.ini-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ini-accion{font:inherit;font-size:.88rem;text-align:left;background:#f4f6fa;border:1px solid var(--gris-borde);border-radius:10px;padding:12px;color:#0b1222;cursor:pointer;font-weight:500}
+.ini-accion:hover{border-color:var(--azul-boton);background:#eef3ff}
+.ini-lista{list-style:none;margin:0 0 12px;padding:0}
+.ini-lista li{display:flex;flex-direction:column;padding:9px 0;border-bottom:1px solid #eef0f4}
+.ini-lista li span{font-size:.8rem;color:var(--gris-texto)}
+.tarjeta h4{font-size:.88rem;color:var(--azul-oscuro);margin:14px 0 6px}
+.ini-academia p{margin:12px 0}
+@media (max-width:1100px){.ini-grid{grid-template-columns:1fr 1fr}.ini-academia{grid-column:span 2}}
+@media (max-width:760px){.ini-cab{grid-template-columns:1fr}.ini-kpis{grid-template-columns:1fr 1fr}.ini-grid{grid-template-columns:1fr}.ini-academia{grid-column:auto}.ini-acciones{grid-template-columns:1fr}}
+
+/* Academia */
+.acad-cab{display:grid;grid-template-columns:2fr 1fr;gap:24px;align-items:center}
+.acad-avance{display:flex;flex-direction:column;gap:6px}
+.acad-avance strong{font-size:2rem;color:#0b1222;letter-spacing:-.02em}
+.acad-avance span{font-size:.84rem;color:var(--gris-texto)}
+.insignias{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.insignia{background:#fff;border:1px dashed #c9d3e4;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px;color:var(--gris-texto)}
+.insignia span{width:30px;height:30px;border-radius:50%;background:#eef0f4;display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:6px}
+.insignia b{font-size:.86rem;color:#344054}
+.insignia small{font-size:.74rem}
+.insignia.ganada{border:1px solid #1644c8;background:#eef3ff}
+.insignia.ganada span{background:#1644c8;color:#fff}
+.insignia.ganada b{color:#0f2060}
+.acad-nivel-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.acad-nivel-cab span{font-size:.8rem;color:var(--gris-texto)}
+.acad-lecciones{list-style:none;margin:0;padding:0}
+.acad-lecciones li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #eef0f4}
+.acad-lecciones li div:first-child{display:flex;flex-direction:column;gap:2px;padding-left:22px;position:relative}
+.acad-lecciones li div:first-child::before{content:'';position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid #c9d3e4}
+.acad-lecciones li.acad-aprobada div:first-child::before{background:#17693a;border-color:#17693a}
+.acad-lecciones li.acad-intento div:first-child::before{border-color:#d08700}
+.acad-lecciones small{font-size:.78rem;color:var(--gris-texto)}
+.acad-btns{display:flex;gap:6px;flex-shrink:0}
+.acad-btns .btn{padding:7px 12px;font-size:.82rem}
+@media (max-width:900px){.acad-cab{grid-template-columns:1fr}.insignias{grid-template-columns:repeat(2,1fr)}.acad-lecciones li{flex-direction:column;align-items:flex-start}}

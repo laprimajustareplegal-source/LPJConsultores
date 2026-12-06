@@ -216,6 +216,9 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('act', b.getAttribute('data-t') === t); });
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
     ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento'); ver('tNegocios', t === 'negocios');
+    ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia');
+    if (t === 'inicio') pintarInicio();
+    if (t === 'academia') pintarAcademia();
     if (t === 'negocios') pintarNegocios();
     if (t === 'rendimiento') pintarRendimiento();
     if (t === 'cartera') pintarCartera();
@@ -232,6 +235,8 @@
     $('hola').textContent = 'Hola' + (nombre ? ', ' + nombre : '');
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
     ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado);
+    ver('tabInicio', esAliado); ver('tabAcademia', esAliado);
+    document.body.classList.toggle('portal-aliado', !!esAliado);
   }
 
   async function mostrarPortal() {
@@ -254,6 +259,8 @@
 
   function rutear() {
     var m = location.hash.match(/^#s=([0-9a-f-]{36})$/);
+    var tab = (location.hash.match(/^#t=([a-z]+)$/) || [])[1];
+    if (!m && esAliado) { pestanaPortal(tab || 'inicio'); return; }
     pestanaPortal('solicitudes');
     if (m) abrirSolicitud(m[1]); else pintarLista();
   }
@@ -695,6 +702,109 @@
         abrirForm({ cliente: r.tomador, ramo: r.ramo, aseguradora_actual: r.aseguradora, vencimiento: r.hasta, etapa: 'prospecto', proximo_seguimiento: seg.toISOString().slice(0, 10) < hoy ? hoy : seg.toISOString().slice(0, 10), nota: 'Renovación de la póliza ' + (r.numero || '') });
       });
     });
+  }
+
+  // ---------- Asesor IA: abrir el chat con una pregunta ----------
+  function preguntarChat(texto) {
+    var panel = $('cfPanel'), boton = $('cfBoton'), inp = $('pcInput'), form = $('pcForm');
+    if (panel && panel.hidden && boton) boton.click();
+    if (!inp || !form) return;
+    setTimeout(function () { inp.value = texto; if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }, 150);
+  }
+
+  // ---------- Inicio del aliado: su día, su nivel y su avance ----------
+  async function pintarInicio() {
+    var t = $('tInicio');
+    if (!esAliado) { t.innerHTML = ''; return; }
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var r = await Promise.all([
+      L.nivelAliado().catch(function () { return null; }), L.cupoAliado().catch(function () { return null; }),
+      L.misOportunidades().catch(function () { return []; }), L.renovacionesAliado(45).catch(function () { return []; }),
+      L.academiaProgreso().catch(function () { return []; })
+    ]);
+    var nivel = r[0], cupo = r[1] || {}, ops = r[2] || [], ren = r[3] || [], prog = r[4] || [];
+    var hoy = hoyISO();
+    var abiertas = ops.filter(function (o) { return o.etapa !== 'ganada' && o.etapa !== 'perdida'; });
+    var pend = abiertas.filter(function (o) { return o.proximo_seguimiento && o.proximo_seguimiento <= hoy; });
+    var cat = window.LPJ_ACADEMIA || [], total = 0, aprob = 0, apro = {};
+    prog.forEach(function (p) { if (p.aprobada) apro[p.leccion] = p; });
+    var sig = null;
+    cat.forEach(function (n) { n.lecciones.forEach(function (l) { total++; if (apro[l[0]]) aprob++; else if (!sig) sig = { id: l[0], nombre: l[1], nivel: n.nivel, nivelNombre: n.nombre }; }); });
+    var pctAc = total ? Math.round(100 * aprob / total) : 0;
+    var pctCom = nivel ? (nivel.porcentaje_actual == null ? nivel.nivel_porcentaje : nivel.porcentaje_actual) : 60;
+    var tasa = cupo.tasa_total == null ? '—' : String(cupo.tasa_total).replace('.', ',') + ' %';
+    var acciones = [
+      ['Valor estimado para un cliente', 'Necesito un valor estimado para un cliente.'],
+      ['Pedir una cotización formal', 'Quiero pedir una cotización formal para un cliente.'],
+      ['Documentos de un cliente', 'Necesito los documentos de la póliza de un cliente.'],
+      ['Un cliente tuvo un siniestro', 'Un cliente mío tuvo un siniestro.'],
+      ['Redactar un correo a un prospecto', 'Ayúdame a redactar un correo para un prospecto empresarial.'],
+      ['Practicar una venta', 'Quiero practicar una venta. Haz de cliente difícil.']
+    ];
+    t.innerHTML =
+      '<div class="ini-cab">' +
+        '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong><span>' + E(String(pctCom).replace('.', ',')) + ' % de la comisión</span>' +
+          (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>' +
+        '<div class="ini-kpis">' +
+          '<div><span>Emisión sobre cotización</span><strong>' + tasa + '</strong><small>Meta 10 %</small></div>' +
+          '<div><span>Cotizaciones formales disponibles</span><strong>' + (cupo.disponibles == null ? '—' : cupo.disponibles) + '</strong><small>Estimados ilimitados</small></div>' +
+          '<div class="' + (pend.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pend.length + '</strong><small>' + abiertas.length + ' negocios abiertos</small></div>' +
+          '<div><span>Academia</span><strong>' + pctAc + ' %</strong><small>' + aprob + ' de ' + total + ' lecciones</small></div>' +
+        '</div></div>' +
+      '<div class="ini-grid">' +
+        '<div class="tarjeta"><h3>Hacer ahora con el asesor IA</h3><div class="ini-acciones">' +
+          acciones.map(function (a, i) { return '<button type="button" class="ini-accion" data-preg="' + i + '">' + E(a[0]) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="tarjeta"><h3>Su día</h3>' +
+          (pend.length ? '<ul class="ini-lista">' + pend.slice(0, 6).map(function (o) { return '<li><b>' + E(o.cliente) + '</b><span>' + E([o.ramo, nombreEtapa[o.etapa]].filter(Boolean).join(' · ')) + (o.proximo_seguimiento < hoy ? ' · atrasado' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="nada">No tiene seguimientos pendientes hoy.</p>') +
+          (ren.length ? '<h4>Renovaciones próximas</h4><ul class="ini-lista">' + ren.slice(0, 5).map(function (x) { return '<li><b>' + E(x.tomador || '') + '</b><span>' + E([x.ramo, x.aseguradora].filter(Boolean).join(' · ')) + ' · vence en ' + x.dias + ' días</span></li>'; }).join('') + '</ul>' : '') +
+          '<button type="button" class="enlace" data-ir="negocios">Ver mis negocios</button></div>' +
+        '<div class="tarjeta ini-academia"><h3>Academia LPJ</h3><div class="barra-nivel"><span style="width:' + Math.max(3, pctAc) + '%"></span></div>' +
+          (sig ? '<p>Siguiente lección <b>' + E(sig.nombre) + '</b><br><small>Nivel ' + sig.nivel + ', ' + E(sig.nivelNombre) + '</small></p><div class="acciones"><button type="button" class="btn btn-p" data-estudiar="' + E(sig.id) + '">Estudiar ahora</button> <button type="button" class="btn btn-t" data-ir="academia">Ver la ruta</button></div>'
+               : '<p>Completó la ruta. Ya es Asesor experto LPJ.</p>') + '</div>' +
+      '</div>';
+    t.querySelectorAll('[data-preg]').forEach(function (b) { b.addEventListener('click', function () { preguntarChat(acciones[Number(b.getAttribute('data-preg'))][1]); }); });
+    t.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { pestanaPortal(b.getAttribute('data-ir')); }); });
+    t.querySelectorAll('[data-estudiar]').forEach(function (b) { b.addEventListener('click', function () { estudiar(b.getAttribute('data-estudiar')); }); });
+  }
+
+  function leccionNombre(id) { var n = null; (window.LPJ_ACADEMIA || []).forEach(function (x) { x.lecciones.forEach(function (l) { if (l[0] === id) n = { nombre: l[1], nivel: x.nivel }; }); }); return n; }
+  function estudiar(id) { var l = leccionNombre(id); if (l) preguntarChat('Academia LPJ. Enséñame la lección "' + l.nombre + '" del nivel ' + l.nivel + ' (id ' + id + ').'); }
+  function quiz(id) { var l = leccionNombre(id); if (l) preguntarChat('Academia LPJ. Estoy listo para el ' + (/simulacro/.test(id) ? 'simulacro' : 'quiz') + ' de la lección "' + l.nombre + '" (id ' + id + ').'); }
+
+  // ---------- Academia: ruta de cinco niveles, avance e insignias ----------
+  async function pintarAcademia() {
+    var t = $('tAcademia');
+    if (!esAliado) { t.innerHTML = ''; return; }
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var prog = [];
+    try { prog = await L.academiaProgreso(); } catch (e) { prog = []; }
+    var m = {}; prog.forEach(function (p) { m[p.leccion] = p; });
+    var cat = window.LPJ_ACADEMIA || [];
+    var total = 0, aprob = 0;
+    cat.forEach(function (n) { n.lecciones.forEach(function (l) { total++; if (m[l[0]] && m[l[0]].aprobada) aprob++; }); });
+    var insignias = cat.map(function (n) {
+      var ok = n.lecciones.every(function (l) { return m[l[0]] && m[l[0]].aprobada; });
+      return '<div class="insignia' + (ok ? ' ganada' : '') + '"><span>' + n.nivel + '</span><b>' + E(n.insignia) + '</b><small>' + (ok ? 'Obtenida' : 'Pendiente') + '</small></div>';
+    }).join('');
+    t.innerHTML =
+      '<div class="tarjeta acad-cab"><div><h3>Academia LPJ</h3><p class="ayuda">Una ruta de cinco niveles para volverse asesor profesional de seguros. Sigue los cinco temas de la certificación de idoneidad (contrato de seguro, ramos, riesgos, SARLAFT y consumidor financiero) y suma lo que hace vender, como diagnóstico, propuestas, objeciones y negociación con aseguradoras. Cada lección se estudia con el asesor IA y se aprueba con un quiz de 80 o más.</p></div>' +
+        '<div class="acad-avance"><strong>' + (total ? Math.round(100 * aprob / total) : 0) + ' %</strong><span>' + aprob + ' de ' + total + ' lecciones aprobadas</span><div class="barra-nivel"><span style="width:' + Math.max(3, total ? 100 * aprob / total : 0) + '%"></span></div></div></div>' +
+      '<div class="insignias">' + insignias + '</div>' +
+      cat.map(function (n) {
+        var hechas = n.lecciones.filter(function (l) { return m[l[0]] && m[l[0]].aprobada; }).length;
+        return '<div class="tarjeta acad-nivel"><div class="acad-nivel-cab"><h3>Nivel ' + n.nivel + ' · ' + E(n.nombre) + '</h3><span>' + E(n.semanas) + ' · ' + hechas + ' de ' + n.lecciones.length + '</span></div>' +
+          '<ul class="acad-lecciones">' + n.lecciones.map(function (l) {
+            var p = m[l[0]], est = p && p.aprobada ? 'aprobada' : p ? 'intento' : 'pendiente';
+            var txt = est === 'aprobada' ? 'Aprobada · ' + p.mejor + ' / 100' : est === 'intento' ? 'Mejor puntaje ' + p.mejor + ' / 100 · ' + p.intentos + ' intento' + (p.intentos > 1 ? 's' : '') : 'Pendiente';
+            return '<li class="acad-' + est + '"><div><b>' + E(l[1]) + '</b><small>' + E(txt) + (p && p.nota && !p.aprobada ? ' · Repasar ' + E(p.nota) : '') + '</small></div>' +
+              '<div class="acad-btns"><button type="button" class="btn btn-t" data-estudiar="' + E(l[0]) + '">Estudiar</button><button type="button" class="btn btn-s" data-quiz="' + E(l[0]) + '">' + (/simulacro/.test(l[0]) ? 'Simulacro' : 'Quiz') + '</button></div></li>';
+          }).join('') + '</ul></div>';
+      }).join('') +
+      '<div class="tarjeta"><h3>Certificación de idoneidad</h3><p class="ayuda">Al terminar el nivel 4 está preparado para el examen de idoneidad que exige la Superintendencia Financiera a quienes intermedian seguros. Pregúntele al asesor IA por los requisitos y organismos certificadores, o pídale un simulacro completo del examen.</p>' +
+        '<button type="button" class="btn btn-s" id="btnIdon">Preguntar por la certificación</button></div>';
+    t.querySelectorAll('[data-estudiar]').forEach(function (b) { b.addEventListener('click', function () { estudiar(b.getAttribute('data-estudiar')); }); });
+    t.querySelectorAll('[data-quiz]').forEach(function (b) { b.addEventListener('click', function () { quiz(b.getAttribute('data-quiz')); }); });
+    $('btnIdon').addEventListener('click', function () { preguntarChat('¿Qué necesito para certificarme en idoneidad como intermediario de seguros y cómo me preparo?'); });
   }
 
   // ---------- Rendimiento (aliados): cotizaciones vs. emisiones por ramo, meta 10 % ----------

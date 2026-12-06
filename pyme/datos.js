@@ -392,6 +392,7 @@
     guardarFaq: async function (id, cambios) { exigir(); return revisar(await sb.from('faq').update(Object.assign({ actualizado: new Date().toISOString() }, cambios)).eq('id', id).select()); },
     borrarFaq: async function (id) { exigir(); revisar(await sb.from('faq').delete().eq('id', id)); },
     nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
+    academiaProgreso: async function () { exigir(); return revisar(await sb.from('academia_progreso').select('leccion,mejor,aprobada,intentos,nota,actualizado')); },
     metricasWeb: async function (dias) { exigir(); return revisar(await sb.rpc('metricas_web', { p_dias: dias || 30 })); },
     controlCotizacion: async function (cliente, ramo, conDocumentos, usuarioId) { exigir(); return revisar(await sb.rpc('control_cotizacion_formal', { p_cliente: cliente || null, p_ramo: ramo || null, p_con_documentos: !!conDocumentos, p_usuario: usuarioId || null })); },
     prioridadesAliados: async function () { exigir(); var r = revisar(await sb.rpc('rendimiento_aliados', { p_dias: 365 })) || []; var m = {}; r.forEach(function (x) { m[x.usuario_id] = x; }); return m; },
