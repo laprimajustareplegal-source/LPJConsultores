@@ -1,0 +1,98 @@
+/* Chat del asesor IA en el landing: lectura clara y profesional.
+   Antes de conversar: caja de escritura blanca sobre el video.
+   Al conversar: el video se apaga y el chat pasa a un panel blanco con cabecera, burbujas legibles y atajos de solicitudes.
+   Se carga después de diseno-v2.css y diseno-v3.css. */
+
+/* ---------- Caja de escritura blanca (antes y durante la conversación) ---------- */
+.sobrio .pyme-chat .pc-entrada{background:#fff!important;border:1px solid #d9deea!important;box-shadow:0 18px 50px rgba(0,0,0,.28)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.sobrio .pyme-chat .pc-entrada:focus-within{border-color:#1644c8!important;box-shadow:0 18px 50px rgba(0,0,0,.28),0 0 0 4px rgba(22,68,200,.16)!important}
+.sobrio .pyme-chat .pc-entrada input#pcInput{color:#14213d!important}
+.sobrio .pyme-chat .pc-entrada input#pcInput::placeholder{color:#7b8497!important}
+.sobrio .pyme-chat .pc-entrada #pcClip,.sobrio .pyme-chat .pc-entrada button.pc-mic,.sobrio .pyme-chat .pc-entrada button.pc-voz{color:#4b5568!important;border:1px solid #e1e5ee!important;background:#fff!important}
+.sobrio .pyme-chat .pc-entrada #pcClip:hover,.sobrio .pyme-chat .pc-entrada button.pc-mic:hover,.sobrio .pyme-chat .pc-entrada button.pc-voz:hover{color:#1644c8!important;border-color:#b9c6e6!important;background:#f3f6fc!important}
+.sobrio .pyme-chat .pc-entrada button.pc-mic.activo{background:#fdecec!important;color:#b42318!important;border-color:#f2b8b5!important}
+.sobrio .pyme-chat .pc-entrada #pcEnviar{background:#1644c8!important}
+.sobrio .pyme-chat .pc-entrada #pcEnviar:hover{background:#0f2f96!important}
+
+/* ---------- Atajos de solicitudes (los arma hero-chat.js) ---------- */
+.sobrio .pc-atajos{display:none}
+.sobrio .hero-casos{max-width:860px!important}
+
+/* ---------- Conversando: sin video, panel blanco ---------- */
+.sobrio .pyme-sec.conversando{background:#0b1222}
+.sobrio .pyme-sec.conversando .hero-video{opacity:0;transition:opacity .45s ease}
+.sobrio .pyme-sec.conversando .hero-video video{display:none}
+.sobrio .pyme-sec.conversando .pyme-kicker,.sobrio .pyme-sec.conversando .pyme-contacto,.sobrio .pyme-sec.conversando .hero-confianza{display:none!important}
+.sobrio .pyme-sec.conversando{justify-content:flex-start!important;padding-top:calc(var(--alto-nav,80px) + 28px)!important}
+
+.sobrio .pyme-sec.conversando .pyme-chat{
+  --negro:#14213d;--azul-oscuro:#0f2060;--azul:#1b3a8f;--azul-boton:#1644c8;--gris-texto:#5a6272;--gris-borde:#e1e5ee;--gris-fondo:#f4f6fa;
+  --texto:#14213d;--suave:#5a6272;--linea:#e1e5ee;--superficie:#fff;
+  width:min(880px,100%)!important;max-width:880px!important;background:#fff!important;border:1px solid #dfe3ec!important;border-radius:18px!important;
+  box-shadow:0 30px 80px rgba(0,0,0,.4)!important;padding:0!important;overflow:hidden;color:#14213d;display:flex;flex-direction:column;
+}
+
+/* Cabecera */
+.sobrio .pyme-sec.conversando .pc-head{position:static!important;opacity:1!important;pointer-events:auto!important;display:flex!important;align-items:center;gap:12px;
+  padding:12px 18px!important;margin:0!important;border-bottom:1px solid #e6e9f0!important;background:#fff!important;min-height:0}
+.sobrio .pyme-sec.conversando .pc-avatar{display:flex!important;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#1644c8;color:#fff;font-size:.78rem;font-weight:700;letter-spacing:.02em;flex:0 0 auto}
+.sobrio .pyme-sec.conversando .pc-head-txt{display:flex!important;flex-direction:column;align-items:flex-start;gap:1px;margin-right:auto}
+.sobrio .pyme-sec.conversando .pc-head-txt strong{font-size:.95rem;font-weight:600;color:#14213d}
+.sobrio .pyme-sec.conversando .pc-head-txt span{font-size:.78rem;color:#5a6272}
+.sobrio .pyme-sec.conversando .pc-head-txt span::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#16a34a;margin-right:6px;vertical-align:1px}
+.sobrio .pyme-sec.conversando .pc-reiniciar{visibility:visible!important;font:inherit;font-size:.84rem!important;color:#1644c8!important;background:#fff!important;border:1px solid #cfd8ee!important;border-radius:8px!important;padding:7px 12px!important;cursor:pointer}
+.sobrio .pyme-sec.conversando .pc-reiniciar:hover{background:#f3f6fc!important}
+
+/* Mensajes */
+.sobrio .pyme-sec.conversando .pc-mensajes{display:flex!important;background:#f4f6fa!important;padding:22px 22px 18px!important;gap:14px;
+  height:clamp(360px,calc(100svh - var(--alto-nav,80px) - 300px),700px)!important;max-height:none!important;-webkit-mask-image:none!important;mask-image:none!important;
+  scrollbar-color:#c5ccda transparent}
+.sobrio .pyme-sec.conversando .pc-msg{font-size:1rem!important;line-height:1.62!important}
+.sobrio .pyme-sec.conversando .pc-bot{background:#fff!important;color:#14213d!important;border:1px solid #e3e7ef!important;border-radius:4px 16px 16px 16px!important;
+  padding:12px 16px!important;max-width:86%!important;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.sobrio .pyme-sec.conversando .pc-bot b,.sobrio .pyme-sec.conversando .pc-bot strong{color:#0f2060}
+.sobrio .pyme-sec.conversando .pc-user{background:#1644c8!important;color:#fff!important;border:0!important;border-radius:16px 4px 16px 16px!important;padding:11px 16px!important;max-width:78%!important}
+.sobrio .pyme-sec.conversando .pc-msg a{color:#1644c8!important;text-decoration:underline;text-underline-offset:2px}
+.sobrio .pyme-sec.conversando .pc-user a{color:#fff!important}
+.sobrio .pyme-sec.conversando .pc-escribiendo{background:#fff!important;border:1px solid #e3e7ef!important;border-radius:4px 16px 16px 16px!important;padding:12px 16px!important}
+.sobrio .pyme-sec.conversando .pc-escribiendo i{background:#8b95a8!important}
+
+/* Botones de opción dentro de la conversación */
+.sobrio .pyme-sec.conversando .pc-chip{background:#fff!important;border:1px solid #c9d3ea!important;color:#0f2060!important;border-radius:999px!important;padding:8px 15px!important;font-weight:500}
+.sobrio .pyme-sec.conversando .pc-chip:hover{background:#eef3ff!important;border-color:#1644c8!important}
+.sobrio .pyme-sec.conversando .pc-chip.principal,.sobrio .pyme-sec.conversando .pc-chip.sel{background:#1644c8!important;border-color:#1644c8!important;color:#fff!important}
+
+/* Formularios, resumen, archivos y precio */
+.sobrio .pyme-sec.conversando .pc-form,.sobrio .pyme-sec.conversando .pc-resumen,.sobrio .pyme-sec.conversando .pc-archivo{background:#fff!important;border:1px solid #e3e7ef!important;color:#14213d!important;border-radius:12px!important}
+.sobrio .pyme-sec.conversando .pc-form label,.sobrio .pyme-sec.conversando .pc-resumen dt{color:#5a6272!important}
+.sobrio .pyme-sec.conversando .pc-resumen h4,.sobrio .pyme-sec.conversando .pc-resumen dd,.sobrio .pyme-sec.conversando .pc-form-titulo{color:#14213d!important}
+.sobrio .pyme-sec.conversando .pc-form input[type=text],.sobrio .pyme-sec.conversando .pc-form input[type=tel],.sobrio .pyme-sec.conversando .pc-form input[type=email],.sobrio .pyme-sec.conversando .pc-form input[type=password],.sobrio .pyme-sec.conversando .pc-form select,.sobrio .pyme-sec.conversando .pc-form textarea{
+  background:#fff!important;border:1px solid #cfd6e4!important;color:#14213d!important;border-radius:8px!important}
+.sobrio .pyme-sec.conversando .pc-form input:focus{border-color:#1644c8!important;outline:none}
+.sobrio .pyme-sec.conversando .pc-precio{background:#eef3ff!important;color:#0f2060!important}
+.sobrio .pyme-sec.conversando .pc-form .pc-error,.sobrio .pyme-sec.conversando .pc-error{color:#b42318!important}
+
+/* Atajos dentro del panel */
+.sobrio .pyme-sec.conversando .pc-atajos{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;background:#fff;border-top:1px solid #e6e9f0;scrollbar-width:none}
+.sobrio .pc-atajos::-webkit-scrollbar{display:none}
+.sobrio .pc-atajos button{flex:0 0 auto;font:inherit;font-size:.84rem;font-weight:500;color:#0f2060;background:#f4f6fa;border:1px solid #e1e5ee;border-radius:999px;padding:7px 13px;cursor:pointer;white-space:nowrap}
+.sobrio .pc-atajos button:hover{background:#eef3ff;border-color:#1644c8}
+.sobrio .pc-atajos button:focus-visible,.sobrio .pc-reiniciar:focus-visible{outline:2px solid #1644c8;outline-offset:2px}
+
+/* Escritura dentro del panel */
+.sobrio .pyme-sec.conversando .pc-entrada{border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:10px 16px 10px 18px!important}
+.sobrio .pyme-sec.conversando .pc-entrada:focus-within{box-shadow:none!important}
+.sobrio .pyme-sec.conversando .pc-entrada input#pcInput{padding:6px 0 14px!important}
+.sobrio .pyme-sec.conversando .pc-nota{background:#fff!important;color:#6b7280!important;margin:0!important;padding:0 16px 10px!important;font-size:.74rem!important}
+.sobrio .pyme-sec.conversando .pc-nota a{color:#5a6272!important}
+.sobrio .pyme-sec.conversando .pc-nota.error{color:#b42318!important}
+
+@media (max-width:900px){
+  .sobrio .pyme-sec.conversando{padding-top:calc(var(--alto-nav,64px) + 10px)!important;padding-left:8px!important;padding-right:8px!important}
+  .sobrio .pyme-sec.conversando .pyme-chat{border-radius:14px!important}
+  .sobrio .pyme-sec.conversando .pc-mensajes{height:calc(100svh - var(--alto-nav,64px) - 250px)!important;min-height:300px;padding:16px 12px!important}
+  .sobrio .pyme-sec.conversando .pc-bot{max-width:94%!important}
+  .sobrio .pyme-sec.conversando .pc-user{max-width:88%!important}
+  .sobrio .pyme-sec.conversando .pc-reiniciar{padding:6px 10px!important;font-size:.8rem!important}
+}
+@media (prefers-reduced-motion:reduce){.sobrio .pyme-sec.conversando .hero-video{transition:none}}

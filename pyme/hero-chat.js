@@ -38,4 +38,39 @@
   if (ali && (/[?&]aliados?\b/.test(location.search) || /^#aliados?$/.test(location.hash))) {
     window.addEventListener('load', function () { setTimeout(function () { if (!msgs.querySelector('.pc-user')) preguntar(ali.getAttribute('data-q')); }, 700); });
   }
+
+  // Atajos de solicitudes dentro del panel: cualquier trámite a un toque, según quién escribe.
+  var chat = document.querySelector('.pyme-chat');
+  if (chat && form && !document.getElementById('pcAtajos')) {
+    var GENERAL = [['Cotizar un seguro', 'Quiero cotizar un seguro.'], ['Mejorar mi póliza', 'Quiero revisar y mejorar una póliza que ya tengo.'], ['Reportar un siniestro', 'Necesito reportar un siniestro.'],
+      ['Certificado o cambio', 'Necesito un certificado o un cambio en mi póliza.'], ['Pagos', 'Tengo una pregunta sobre el pago de mi póliza.'], ['Hablar con un asesor', 'Quiero hablar con un asesor humano.']];
+    var ALIADO = [['Valor estimado', 'Necesito un valor estimado para un cliente.'], ['Cotización formal', 'Quiero pedir una cotización formal para un cliente.'], ['Mis negocios', 'Muéstrame mis negocios y los seguimientos de hoy.'],
+      ['Mi rendimiento', '¿Cómo va mi rendimiento y mi cupo de cotizaciones?'], ['Documentos de un cliente', 'Necesito los documentos de la póliza de un cliente.'], ['Siniestro de un cliente', 'Un cliente mío tuvo un siniestro.'], ['Aprender', 'Quiero aprender: dame la siguiente lección de la escuela de asesores.']];
+    var EQUIPO = [['Buscar cliente', 'Busca un cliente: '], ['Pagos pendientes', '¿Qué pagos pendientes hay esta semana?'], ['Pólizas por vencer', '¿Qué pólizas vencen en los próximos 30 días?'],
+      ['Documentos', 'Necesito los documentos de la póliza de: '], ['Resumen del día', 'Dame el resumen general de hoy.']];
+    var barra = document.createElement('div');
+    barra.className = 'pc-atajos'; barra.id = 'pcAtajos'; barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Solicitudes frecuentes');
+    function pintar(lista) {
+      barra.innerHTML = '';
+      lista.forEach(function (a) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = a[0];
+        b.addEventListener('click', function () {
+          if (/: $/.test(a[1])) { input.value = a[1]; input.focus(); return; } // necesita un dato: lo completa la persona
+          preguntar(a[1]);
+        });
+        barra.appendChild(b);
+      });
+    }
+    pintar(GENERAL);
+    chat.insertBefore(barra, form);
+    if (window.LPJ && LPJ.configurado && LPJ.usuario) {
+      LPJ.usuario().then(function (u) {
+        if (!u) return;
+        return LPJ.esAsesor().then(function (eq) {
+          if (eq) return pintar(EQUIPO);
+          return LPJ.esAliado().then(function (al) { if (al) pintar(ALIADO); });
+        });
+      }).catch(function () {});
+    }
+  }
 })();
