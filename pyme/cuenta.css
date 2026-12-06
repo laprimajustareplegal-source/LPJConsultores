@@ -221,16 +221,16 @@ body.portal-aliado .cab-tit{color:#fff;font-weight:600}
 body.portal-aliado .cab .btn-s{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
 body.portal-aliado .cab .btn-t{color:rgba(255,255,255,.8)}
 body.portal-aliado .cont{max-width:1320px}
-body.portal-aliado #vPortal{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-areas:"saludo saludo" "menu contenido";column-gap:28px;align-items:start}
+body.portal-aliado #vPortal{display:grid;grid-template-columns:230px minmax(0,1fr);column-gap:28px;align-items:start}
 body.portal-aliado #vPortal.oculto{display:none}
-body.portal-aliado .saludo{grid-area:saludo;margin-bottom:22px}
+body.portal-aliado #vPortal>.saludo{grid-column:1 / -1;grid-row:1;margin-bottom:22px}
 body.portal-aliado .saludo h1{font-family:'Inter',system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;color:#0b1222}
-body.portal-aliado .tabs{grid-area:menu;flex-direction:column;gap:2px;border:0;margin:0;position:sticky;top:84px;background:#fff;border:1px solid var(--gris-borde);border-radius:14px;padding:8px;overflow:visible}
+body.portal-aliado .tabs{grid-column:1;grid-row:2;flex-direction:column;gap:2px;border:0;margin:0;position:sticky;top:84px;background:#fff;border:1px solid var(--gris-borde);border-radius:14px;padding:8px;overflow:visible}
 body.portal-aliado .tabs button{text-align:left;border:0;border-radius:9px;padding:10px 12px;font-weight:500;color:#344054}
 body.portal-aliado .tabs button:hover{background:#f4f6fa;color:#0b1222}
 body.portal-aliado .tabs button.act{background:#eef3ff;color:var(--azul-boton);font-weight:600}
 body.portal-aliado .tabs button:focus-visible{outline:2px solid var(--azul-boton);outline-offset:1px}
-body.portal-aliado #vPortal>div{grid-column:2;min-width:0}
+body.portal-aliado #vPortal>div:not(.saludo){grid-column:2;grid-row:2;min-width:0}
 body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 @media (max-width:900px){
   body.portal-aliado #vPortal{display:block}
