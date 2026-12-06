@@ -1008,7 +1008,7 @@
       return fetch(CONFIG.apiChat, {
         method: 'POST',
         headers: cab,
-        body: JSON.stringify({ mensajes: historialIA, contexto: contextoIA(), chat: idChat(), adjuntos: adjuntosChat }),
+        body: JSON.stringify({ mensajes: historialIA, contexto: contextoIA(), chat: idChat(), adjuntos: adjuntosChat, web: window.LPJ_MEDICION ? window.LPJ_MEDICION.datos() : undefined }),
         signal: controlador ? controlador.signal : undefined
       });
     }).then(function (r) { return r.ok ? r.json() : null; })

@@ -38,6 +38,8 @@
     $('btnFormularios').addEventListener('click', verFormularios);
     $('btnPreguntas').addEventListener('click', verPreguntas);
     $('btnComisiones').addEventListener('click', verComisionesRamo);
+    $('btnMetricas').addEventListener('click', verMetricas);
+    $('diasMetricas').addEventListener('change', pintarMetricas);
     $('fNuevoFormulario').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var f = ev.target, a = f.archivo.files && f.archivo.files[0], b = f.querySelector('[type=submit]');
@@ -122,7 +124,7 @@
     if (!(await L.esAsesor())) { ver('vSinPermiso', true); ver('btnSalir', true); return; }
     ['vPanel', 'btnSalir', 'btnRecargar'].forEach(function (i) { ver(i, true); });
     try { esAdmin = await L.esAdmin(); } catch (e) { esAdmin = false; }
-    ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones'].forEach(function (i) { ver(i, esAdmin); });
+    ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones', 'btnMetricas'].forEach(function (i) { ver(i, esAdmin); });
     ['btnSolicitudes', 'btnFormularios', 'btnPreguntas'].forEach(function (i) { ver(i, true); });
     if (location.hash === '#preguntas') verPreguntas();
     await cargar();
@@ -131,7 +133,7 @@
 
   var esAdmin = false;
   function vista(id) {
-    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones'].forEach(function (v) { ver(v, v === id); });
+    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas'].forEach(function (v) { ver(v, v === id); });
   }
 
   async function verAliados() {
@@ -170,6 +172,33 @@
     });
   }
 
+
+  // ---------- Métricas de la página (administrador) ----------
+  async function verMetricas() { vista('vMetricas'); await pintarMetricas(); }
+  async function pintarMetricas() {
+    var z = $('cuerpoMetricas'); z.innerHTML = '<p class="nada">Cargando…</p>';
+    var m; try { m = await L.metricasWeb(Number($('diasMetricas').value)); } catch (e) { z.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    if (!m || !m.sesiones) { z.innerHTML = '<div class="vacio">Todavía no hay visitas registradas en este periodo. La medición empezó el 5 de diciembre de 2026.</div>'; return; }
+    var pct = function (a, b) { return b ? Math.round(100 * a / b) + ' %' : '—'; };
+    var num = function (n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+    var tabla = function (cab, filas) { return '<div class="tabla-scroll"><table class="tabla"><thead><tr>' + cab.map(function (c, i) { return '<th' + (i ? ' class="num"' : '') + '>' + E(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + filas.join('') + '</tbody></table></div>'; };
+    z.innerHTML = '<div class="tarjeta"><div class="resumen-cartera">' +
+      '<div><span>Visitantes (sesiones)</span><strong>' + num(m.sesiones) + '</strong></div>' +
+      '<div><span>Conversaron con el asesor IA</span><strong>' + num(m.chats) + ' <small>(' + pct(m.chats, m.sesiones) + ')</small></strong></div>' +
+      '<div><span>Solicitudes radicadas</span><strong>' + num(m.solicitudes) + ' <small>(' + pct(m.solicitudes, m.chats) + ' de los chats)</small></strong></div>' +
+      '<div><span>Aliados inscritos</span><strong>' + num(m.inscripciones) + '</strong></div>' +
+      '<div><span>Clic en WhatsApp, llamar o agendar</span><strong>' + num(m.contactos) + '</strong></div>' +
+      '<div><span>Desde celular</span><strong>' + pct(m.movil, m.sesiones) + '</strong></div>' +
+      (m.pqr ? '<div><span>PQR radicadas</span><strong>' + num(m.pqr) + '</strong></div>' : '') +
+      '</div></div>' +
+      '<div class="tarjeta"><h3>De dónde llegan</h3>' + tabla(['Origen', 'Visitantes', 'Chats', 'Solicitudes', 'Aliados'], (m.por_origen || []).map(function (o) {
+        return '<tr><td><b>' + E(o.origen) + '</b></td><td class="num">' + num(o.sesiones) + '</td><td class="num">' + num(o.chats) + '</td><td class="num">' + num(o.solicitudes) + '</td><td class="num">' + num(o.inscripciones) + '</td></tr>'; })) +
+      '<p class="ayuda">Para medir una campaña, agregue al enlace ?utm_source=linkedin&utm_campaign=nombre (por ejemplo laprimajusta.co/aliados.html?utm_source=linkedin&utm_campaign=aliados-dic).</p></div>' +
+      '<div class="tarjeta"><h3>Día a día</h3>' + tabla(['Día', 'Visitantes', 'Chats', 'Solicitudes'], (m.por_dia || []).slice().reverse().map(function (d) {
+        return '<tr><td>' + E(L.fecha(d.dia)) + '</td><td class="num">' + num(d.sesiones) + '</td><td class="num">' + num(d.chats) + '</td><td class="num">' + num(d.solicitudes) + '</td></tr>'; })) + '</div>' +
+      '<div class="tarjeta"><h3>Páginas y productos más vistos</h3>' + tabla(['Página', 'Vistas'], (m.paginas || []).map(function (p) { return '<tr><td>' + E(p.pagina) + '</td><td class="num">' + num(p.vistas) + '</td></tr>'; })) +
+      ((m.productos || []).length ? tabla(['Producto tocado en el menú o los botones', 'Clics'], m.productos.map(function (p) { return '<tr><td>' + E(p.producto) + '</td><td class="num">' + num(p.clics) + '</td></tr>'; })) : '') + '</div>';
+  }
 
   // ---------- Comisión por aseguradora y ramo (administrador) ----------
   var comRamo = [], paramAli = {};

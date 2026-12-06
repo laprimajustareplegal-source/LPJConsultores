@@ -22,6 +22,7 @@
     <button class="btn btn-s oculto" id="btnFormularios" type="button">Formularios</button>
     <button class="btn btn-s oculto" id="btnPreguntas" type="button">Preguntas</button>
     <button class="btn btn-s oculto" id="btnComisiones" type="button">Comisiones</button>
+    <button class="btn btn-s oculto" id="btnMetricas" type="button">Métricas web</button>
     <button class="btn btn-s oculto" id="btnEquipo" type="button">Equipo</button>
     <button class="btn btn-s oculto" id="btnRecargar" type="button">Actualizar</button>
     <button class="btn btn-t oculto" id="btnSalir" type="button">Salir</button>
@@ -114,6 +115,13 @@
     <div class="tarjeta"><form class="form fila2" id="fNuevaComRamo" novalidate><label>Aseguradora<input name="aseguradora" maxlength="80" placeholder="Ej. ESTADO GENERALES"></label><label>Ramo<input name="ramo" maxlength="80" placeholder="Ej. CUMPLIMIENTO"></label><label>% comisión<input name="comision" inputmode="decimal" maxlength="6"></label><div class="acciones"><button class="btn btn-s" type="submit">Agregar</button></div><div class="msg"></div></form></div>
     <div id="tablaComRamo"></div>
   </section>
+  <section class="oculto" id="vMetricas">
+    <div class="tarjeta"><h3>Así le va a laprimajusta.co</h3>
+      <p class="ayuda">Visitas, conversaciones con el asesor IA, solicitudes e inscripciones de aliados, y de dónde llega la gente (Google, LinkedIn, campañas). Sin datos personales.</p>
+      <label>Periodo<select id="diasMetricas"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
+    </div>
+    <div id="cuerpoMetricas"></div>
+  </section>
   <section class="oculto" id="vPreguntas">
     <div class="tarjeta">
       <h3>Enséñele al asesor IA</h3>
@@ -137,9 +145,9 @@
 
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
-<script src="pyme/datos.js?v=20261205b"></script>
-<script src="pyme/asesor.js?v=20261205b"></script>
+<script src="pyme/datos.js?v=20261205c"></script>
+<script src="pyme/asesor.js?v=20261205c"></script>
 <script src="pyme/chat-flotante.js?v=20261122c"></script>
-<script src="pyme/chat-pyme.js?v=20261205d"></script>
+<script src="pyme/chat-pyme.js?v=20261205e"></script>
 </body>
 </html>
