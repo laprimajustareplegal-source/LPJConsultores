@@ -921,12 +921,23 @@
     var inp = document.createElement('input');
     inp.type = 'file'; inp.multiple = true; inp.accept = ACEPTA_CLIP; inp.hidden = true; inp.id = 'pcClipArchivo';
     var b = document.createElement('button');
-    b.type = 'button'; b.id = 'pcClip'; b.className = 'pc-clip'; b.setAttribute('aria-label', 'Adjuntar archivo'); b.title = 'Adjuntar archivo (PDF, foto, Word o Excel)';
+    b.type = 'button'; b.id = 'pcClip'; b.className = 'pc-clip'; b.setAttribute('aria-label', 'Adjuntar archivo'); b.title = 'Adjuntar archivo (PDF, foto, Word o Excel). También puede pegar una captura con Ctrl+V o arrastrar el archivo aquí.';
     b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     b.addEventListener('click', function () { if (!ocupado) inp.click(); });
     inp.addEventListener('change', function () { var l = Array.prototype.slice.call(inp.files || []); inp.value = ''; if (l.length) subirClip(l); });
     form.insertBefore(b, form.firstChild);
     form.appendChild(inp);
+    // Capturas de pantalla: pegarlas con Ctrl+V en la caja de texto. Archivos: arrastrarlos al chat.
+    var caja = $('pcInput');
+    if (caja) caja.addEventListener('paste', function (ev) {
+      var it = (ev.clipboardData && ev.clipboardData.items) || [], l = [];
+      for (var i = 0; i < it.length; i++) if (it[i].kind === 'file') { var f = it[i].getAsFile(); if (f) l.push(f.name && f.name !== 'image.png' ? f : new File([f], 'captura-' + new Date().toISOString().slice(11, 19).replace(/:/g, '') + '.' + ((f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: f.type })); }
+      if (l.length) { ev.preventDefault(); if (!ocupado) subirClip(l); }
+    });
+    var zona = form.closest('.pyme-chat') || form;
+    zona.addEventListener('dragover', function (ev) { if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') >= 0) { ev.preventDefault(); zona.classList.add('pc-soltar'); } });
+    zona.addEventListener('dragleave', function (ev) { if (!zona.contains(ev.relatedTarget)) zona.classList.remove('pc-soltar'); });
+    zona.addEventListener('drop', function (ev) { zona.classList.remove('pc-soltar'); var l = Array.prototype.slice.call((ev.dataTransfer && ev.dataTransfer.files) || []); if (l.length) { ev.preventDefault(); if (!ocupado) subirClip(l); } });
   }
   function comprimir(f) {
     // Fotos pesadas: se reducen a JPEG para que pasen el límite.

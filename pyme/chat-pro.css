@@ -96,3 +96,4 @@
   .sobrio .pyme-sec.conversando .pc-reiniciar{padding:6px 10px!important;font-size:.8rem!important}
 }
 @media (prefers-reduced-motion:reduce){.sobrio .pyme-sec.conversando .hero-video{transition:none}}
+.sobrio .pyme-chat.pc-soltar{outline:2px dashed #1644c8;outline-offset:4px}
