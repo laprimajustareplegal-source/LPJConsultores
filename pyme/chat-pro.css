@@ -23,8 +23,8 @@
 .sobrio .pyme-sec.conversando .hero-video{opacity:0;transition:opacity .45s ease}
 .sobrio .pyme-sec.conversando .hero-video video{display:none}
 .sobrio .pyme-sec.conversando .pyme-kicker,.sobrio .pyme-sec.conversando .pyme-contacto,.sobrio .pyme-sec.conversando .hero-confianza{display:none!important}
-.sobrio .pyme-sec.conversando{justify-content:flex-start!important;padding-top:calc(var(--alto-nav,80px) + 18px)!important;padding-bottom:24px!important;min-height:100svh!important}
-.sobrio .pyme-sec.conversando .hero-casos,.sobrio .pyme-sec.conversando .hero-aliado{display:none!important}
+.sobrio .pyme-sec.conversando{justify-content:flex-start!important;padding-top:calc(var(--alto-nav,80px) + 12px)!important;padding-bottom:24px!important;min-height:100svh!important}
+.sobrio .pyme-sec.conversando .hero-casos,.sobrio .pyme-sec.conversando .hero-aliado,.sobrio .pyme-sec.conversando .pyme-intro h1,.sobrio .pyme-sec.conversando .hero-sub{display:none!important}
 
 .sobrio .pyme-sec.conversando .pyme-chat{
   --negro:#14213d;--azul-oscuro:#0f2060;--azul:#1b3a8f;--azul-boton:#1644c8;--gris-texto:#5a6272;--gris-borde:#e1e5ee;--gris-fondo:#f4f6fa;
