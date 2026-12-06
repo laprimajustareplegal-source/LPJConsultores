@@ -342,6 +342,9 @@
         '<label>% de comisión<input type="text" name="porcentaje" inputmode="decimal" maxlength="6" value="' + E(a.porcentaje == null ? '' : String(a.porcentaje)) + '"></label></div>' +
         '<label>Nombre del aliado en LevelUp<input type="text" name="levelup" maxlength="160" list="luAliadosLista" value="' + E(a.levelup_nombre || '') + '"></label>' +
         '<p class="ayuda nivel-sug" data-nivel="' + E(id) + '"></p>' +
+        '<p class="ayuda control-cot" data-control="' + E(id) + '"></p>' +
+        '<div class="fila2"><label>Excepción: cotizaciones formales permitidas hasta<input type="date" name="excepcion" value="' + E(a.autoriza_cotizar_hasta || '') + '"></label>' +
+        '<label>Motivo de la excepción<input type="text" name="excepcion_nota" maxlength="300" placeholder="Ej. licitación de cliente grande" value="' + E(a.autoriza_nota || '') + '"></label></div>' +
         '<div class="acciones"><button class="btn btn-s" type="submit">Guardar</button><button class="btn btn-t" type="button" data-quitar="1">Ya no es aliado</button></div><div class="msg"></div></form></div>';
     }).join('');
     ids.forEach(function (id) {
@@ -354,6 +357,15 @@
         if (b) b.addEventListener('click', function () { var f = z.closest('form'); f.porcentaje.value = b.getAttribute('data-aplicar'); f.porcentaje.focus(); mensaje(f, 'Revise y oprima Guardar para aplicar.', true); });
       }).catch(function () {});
     });
+    ids.forEach(function (id) {
+      L.controlCotizacion(null, null, false, id).then(function (c) {
+        var z = cont.querySelector('[data-control="' + id + '"]'); if (!z || !c) return;
+        var MOT = { sin_cupo: 'sin cupo', rojo_sin_documentos: 'en rojo (solo con documentos del cliente)', resultados_pendientes: c.vencidas_sin_resultado + ' cotizaciones vencidas sin resultado' };
+        var m = (c.motivos || []).filter(function (x) { return MOT[x]; });
+        z.innerHTML = 'Cotizaciones formales: ' + E(String(c.disponibles)) + ' de ' + E(String(c.cupo_mes)) + ' disponibles · semáforo ' + E(c.semaforo) +
+          (m.length ? ' · <b>bloqueado: ' + E(m.map(function (x) { return MOT[x]; }).join(', ')) + '</b>' : '') + (c.excepcion_hasta ? ' · excepción hasta ' + E(L.fecha(c.excepcion_hasta)) : '');
+      }).catch(function () {});
+    });
     pintarNiveles();
     cont.insertAdjacentHTML('beforeend', '<datalist id="luAliadosLista">' + nombresLu.map(function (n) { return '<option value="' + E(n) + '">'; }).join('') + '</datalist>');
     cont.querySelectorAll('form').forEach(function (f) {
@@ -362,7 +374,7 @@
         ev.preventDefault();
         var pct = f.porcentaje.value.replace(',', '.').trim();
         if (!(Number(pct) > 0 && Number(pct) <= 100)) return mensaje(f, 'El porcentaje va de 1 a 100.');
-        try { await L.hacerAliado(id, f.nombre.value.trim(), Number(pct)); await L.aliadoLevelup(id, f.levelup.value.trim()); aliados[id].porcentaje = Number(pct); aliados[id].levelup_nombre = f.levelup.value.trim(); mensaje(f, 'Guardado.', true); }
+        try { await L.hacerAliado(id, f.nombre.value.trim(), Number(pct)); await L.aliadoLevelup(id, f.levelup.value.trim()); await L.autorizarCotizar(id, f.excepcion.value || null, f.excepcion_nota.value.trim()); aliados[id].porcentaje = Number(pct); aliados[id].levelup_nombre = f.levelup.value.trim(); mensaje(f, 'Guardado.', true); }
         catch (e) { mensaje(f, L.error(e)); }
       });
       f.querySelector('[data-quitar]').addEventListener('click', async function () {
@@ -519,8 +531,16 @@
     try { aliados = {}; (await L.aliados()).forEach(function (a) { aliados[a.usuario_id] = a; }); } catch (e) { /* sin aliados */ }
   }
 
+  var semaforos = {};
+  function prioridad(s) {
+    if (!aliados[s.usuario_id] || (s.tipo !== 'cotizacion' && s.tipo !== 'mejora' && s.tipo !== 'renovacion')) return 1; // clientes directos y trámites
+    var r = semaforos[s.usuario_id]; var sem = r && r.semaforo;
+    return sem === 'verde' || (r && r.emisiones > 0 && sem === 'en curso') ? 1 : (sem === 'amarillo' || sem === 'rojo') ? 3 : 2;
+  }
+
   async function cargar() {
     await cargarAliados();
+    try { semaforos = await L.prioridadesAliados(); } catch (e) { semaforos = {}; }
     try { todas = await L.todasSolicitudes(); } catch (e) { $('lista').innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
     var ids = todas.map(function (s) { return s.usuario_id; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     try { (await L.perfiles(ids)).forEach(function (p) { perfiles[p.id] = p; }); } catch (e) { /* sigue sin perfiles */ }
@@ -560,7 +580,7 @@
       if (!q) return true;
       var p = perfiles[s.usuario_id] || {};
       return ['#' + s.numero, s.empresa, s.cliente_nit, p.correo, p.nombre, p.celular, p.empresa, aliados[s.usuario_id] ? 'aliado ' + (aliados[s.usuario_id].nombre || '') : ''].join(' ').toLowerCase().indexOf(q) >= 0;
-    }).sort(function (a, b) { return (b.atencion ? 1 : 0) - (a.atencion ? 1 : 0) || (a.actualizado < b.actualizado ? 1 : -1); });
+    }).sort(function (a, b) { return (b.atencion ? 1 : 0) - (a.atencion ? 1 : 0) || (a.atencion && b.atencion ? prioridad(a) - prioridad(b) : 0) || (a.actualizado < b.actualizado ? 1 : -1); });
     if (!lista.length) {
       $('lista').innerHTML = '<div class="vacio">' + (filtro === 'atender' && !q ? 'No hay solicitudes por atender.' : 'No hay solicitudes en este filtro.') + '</div>';
       return;
@@ -569,7 +589,8 @@
       var p = perfiles[s.usuario_id] || {};
       return '<button type="button" class="item-sol' + (actual && actual.id === s.id ? ' act' : '') + '" data-id="' + E(s.id) + '">' +
         '<span class="item-num">' + (s.atencion ? '<i class="punto" title="Por atender"></i>' : '') + '#' + E(s.numero) + '</span>' +
-        '<span class="item-txt"><strong>' + E(s.empresa || p.empresa || '—') + '</strong><span>' + E(L.TIPOS_SOLICITUD[s.tipo] || s.tipo) + ' · ' + (aliados[s.usuario_id] ? 'Aliado ' + E(aliados[s.usuario_id].nombre || p.nombre || '') : E(p.nombre || p.correo || '')) + ' · ' + L.fecha(s.actualizado) + '</span></span>' +
+        '<span class="item-txt"><strong>' + E(s.empresa || p.empresa || '—') + '</strong><span>' + E(L.TIPOS_SOLICITUD[s.tipo] || s.tipo) + ' · ' + (aliados[s.usuario_id] ? 'Aliado ' + E(aliados[s.usuario_id].nombre || p.nombre || '') : E(p.nombre || p.correo || '')) + ' · ' + L.fecha(s.actualizado) + '</span>' +
+          (aliados[s.usuario_id] && semaforos[s.usuario_id] ? '<span class="prio prio-' + prioridad(s) + '">' + (prioridad(s) === 1 ? 'Prioridad alta' : prioridad(s) === 3 ? 'Prioridad baja' : 'Prioridad normal') + ' · ' + E(semaforos[s.usuario_id].emisiones || 0) + ' de ' + E(semaforos[s.usuario_id].cotizaciones || 0) + ' emitidas</span>' : '') + '</span>' +
         '<span class="badge est-' + E(s.estado) + '">' + E(L.ESTADOS[s.estado] || s.estado) + '</span></button>';
     }).join('');
     $('lista').querySelectorAll('.item-sol').forEach(function (b) {

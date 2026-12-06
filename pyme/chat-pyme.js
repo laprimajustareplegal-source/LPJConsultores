@@ -1241,6 +1241,24 @@
     var guardada = false;
     var errorArchivos = [];
 
+    if (conCuenta && esAliado && (estado.tipo === 'cotizacion' || estado.tipo === 'mejora')) {
+      // Cotización formal de un aliado: la atienden las analistas, así que se controla el cupo y la emisión.
+      var ctl = null;
+      try { ctl = await LPJ.controlCotizacion(c.empresa, 'PYME', n > 0); } catch (e) { ctl = null; }
+      if (ctl && ctl.permitida === false) {
+        t.remove();
+        var MOT = {
+          sin_cupo: 'Ya usó las cotizaciones formales disponibles este mes (' + ctl.cupo_mes + '). Cada póliza emitida le abre 10 más.',
+          rojo_sin_documentos: 'Su emisión va por debajo del 5 % de lo que cotiza: para esta cotización formal adjunte la póliza actual del cliente o sus documentos.',
+          resultados_pendientes: 'Tiene ' + ctl.vencidas_sin_resultado + ' cotizaciones de hace más de 30 días sin resultado: actualícelas en Mis negocios (emitió, perdió o sigue).',
+          duplicada: 'Ya hay una cotización abierta de este cliente de hace menos de 30 días: pida los ajustes sobre esa misma solicitud.'
+        };
+        burbuja('No pudimos pasar esta cotización formal a las analistas. ' + (ctl.motivos || []).map(function (m) { return MOT[m]; }).filter(Boolean).join(' ') + ' El precio orientativo que le mostramos sí lo puede usar con su cliente. Si el negocio es real y urgente, pida una excepción al equipo de LPJ.', 'pc-bot', true);
+        ocupado = false; el.enviar.disabled = false;
+        return;
+      }
+    }
+
     if (conCuenta) {
       try {
         var s = await LPJ.crearSolicitud(estado.tipo, c.empresa, datosParaGuardar(), estado.ajustes, esAliado ? c.nit : null);

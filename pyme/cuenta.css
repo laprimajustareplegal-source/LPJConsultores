@@ -208,3 +208,6 @@ h3.sub{margin-top:18px}
 .opo b{display:block;font-size:.92rem}.opo small{display:block;color:#5b6478;font-size:.78rem;margin-top:2px}
 .opo .seg{color:#1644c8}.opo-tarde{border-left:4px solid #b42318}.opo-tarde .seg{color:#b42318;font-weight:600}
 .opos-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.item-txt .prio{display:block;margin-top:2px;font-size:.72rem;font-weight:600}
+.prio-1{color:#15803d}.prio-2{color:#6b7280}.prio-3{color:#b45309}
+.aviso-control{border-left:4px solid #b45309}.aviso-control ul{margin:.4rem 0 .4rem 1.1rem}
