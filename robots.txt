@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /asesor.html
+Disallow: /mi-cuenta.html
+Disallow: /diseno.html
+Disallow: /prototipo.html
+Disallow: /inicio-anterior.html
+Disallow: /inicio-anterior-v2.html
+Disallow: /test-felipe.html
+
+Sitemap: https://laprimajusta.co/sitemap.xml

@@ -35,6 +35,11 @@
   }
   var ali = document.querySelector('.hero-aliado-btn');
   if (ali) ali.addEventListener('click', function () { preguntar(ali.getAttribute('data-q')); });
+  // Enlace con pregunta: laprimajusta.co/?q=... (lo usan las páginas de producto)
+  var qInicial = new URLSearchParams(location.search).get('q');
+  if (qInicial) {
+    window.addEventListener('load', function () { setTimeout(function () { if (!msgs.querySelector('.pc-user')) preguntar(qInicial.slice(0, 300)); }, 700); });
+  }
   // Enlace directo para radicar una PQR: laprimajusta.co/?pqr
   if (/[?&]pqr\b/.test(location.search)) {
     window.addEventListener('load', function () { setTimeout(function () { if (!msgs.querySelector('.pc-user')) preguntar('Quiero radicar una PQR (petición, queja, reclamo o felicitación).'); }, 700); });
