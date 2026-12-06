@@ -13,7 +13,8 @@ alter table public.aliados add column if not exists autoriza_nota text;
 
 create or replace function public.norm_cliente(t text)
 returns text language sql immutable set search_path = '' as $$
-  select regexp_replace(lower(translate(coalesce(t, ''), 'ÁÉÍÓÚÜÑáéíóúüñ', 'AEIOUUNaeiouun')), '[^a-z0-9]|\m(sas|s a s|ltda|sa|s a|limitada|y cia|cia)\M', '', 'g');
+  select regexp_replace(regexp_replace(' ' || regexp_replace(lower(translate(coalesce(t, ''), 'ÁÉÍÓÚÜÑáéíóúüñ', 'AEIOUUNaeiouun')), '[.,]', '', 'g') || ' ',
+    '\s(sas|sa|ltda|limitada|cia|y cia|s en c|eu|bic)(?=\s)', ' ', 'g'), '[^a-z0-9]', '', 'g');
 $$;
 
 create or replace function public.control_cotizacion_formal(p_cliente text default null, p_ramo text default null,
