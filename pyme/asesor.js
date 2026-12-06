@@ -37,6 +37,7 @@
     if ($('btnHistorico')) $('btnHistorico').addEventListener('click', function () { historico(true); });
     $('btnFormularios').addEventListener('click', verFormularios);
     $('btnPreguntas').addEventListener('click', verPreguntas);
+    $('btnComisiones').addEventListener('click', verComisionesRamo);
     $('fNuevoFormulario').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var f = ev.target, a = f.archivo.files && f.archivo.files[0], b = f.querySelector('[type=submit]');
@@ -121,7 +122,7 @@
     if (!(await L.esAsesor())) { ver('vSinPermiso', true); ver('btnSalir', true); return; }
     ['vPanel', 'btnSalir', 'btnRecargar'].forEach(function (i) { ver(i, true); });
     try { esAdmin = await L.esAdmin(); } catch (e) { esAdmin = false; }
-    ['btnResumen', 'btnAliados', 'btnEquipo'].forEach(function (i) { ver(i, esAdmin); });
+    ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones'].forEach(function (i) { ver(i, esAdmin); });
     ['btnSolicitudes', 'btnFormularios', 'btnPreguntas'].forEach(function (i) { ver(i, true); });
     if (location.hash === '#preguntas') verPreguntas();
     await cargar();
@@ -130,7 +131,7 @@
 
   var esAdmin = false;
   function vista(id) {
-    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas'].forEach(function (v) { ver(v, v === id); });
+    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones'].forEach(function (v) { ver(v, v === id); });
   }
 
   async function verAliados() {
@@ -169,6 +170,69 @@
     });
   }
 
+
+  // ---------- Comisión por aseguradora y ramo (administrador) ----------
+  var comRamo = [], paramAli = {};
+  async function verComisionesRamo() { vista('vComisiones'); await cargarComisionesRamo(); }
+  async function cargarComisionesRamo() {
+    $('tablaComRamo').innerHTML = '<p class="nada">Cargando…</p>';
+    try { var r = await Promise.all([L.comisionesRamo(), L.parametrosAliados()]); comRamo = r[0] || []; paramAli = {}; (r[1] || []).forEach(function (p) { paramAli[p.clave] = p; }); }
+    catch (e) { $('tablaComRamo').innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    var pa = $('paramAliados');
+    pa.innerHTML = '<form class="form fila2" id="fParamAli" novalidate>' +
+      '<label>Umbral de comisión baja (%)<input name="umbral" inputmode="decimal" value="' + E(String((paramAli.umbral_comision_baja || {}).valor || 15)) + '"></label>' +
+      '<label>Porcentaje base del aliado (%)<input name="base" inputmode="decimal" value="' + E(String((paramAli.porcentaje_base || {}).valor || 60)) + '"></label>' +
+      '<div class="acciones"><button class="btn btn-s" type="submit">Guardar reglas</button></div><div class="msg"></div></form>';
+    $('fParamAli').addEventListener('submit', async function (ev) {
+      ev.preventDefault(); var f = ev.target;
+      try { await L.guardarParametro('umbral_comision_baja', Number(f.umbral.value.replace(',', '.'))); await L.guardarParametro('porcentaje_base', Number(f.base.value.replace(',', '.'))); mensaje(f, 'Guardado.', true); pintarComisionesRamo(); }
+      catch (e) { mensaje(f, L.error(e)); }
+    });
+    pintarComisionesRamo();
+  }
+  function pintarComisionesRamo() {
+    var q = ($('buscaComRamo').value || '').trim().toUpperCase(), filtro = $('filtroComRamo').value;
+    var umbral = Number((paramAli.umbral_comision_baja || {}).valor || 15);
+    var lista = comRamo.filter(function (c) {
+      if (q && (c.aseguradora + ' ' + c.ramo).toUpperCase().indexOf(q) < 0) return false;
+      if (filtro === 'baja' && !(Number(c.comision) < umbral)) return false;
+      if (filtro === 'alta' && Number(c.comision) < umbral) return false;
+      return true;
+    });
+    $('tablaComRamo').innerHTML = '<div class="tarjeta"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Aseguradora</th><th>Ramo</th><th class="num">% comisión</th><th>Tipo</th><th class="num">Pólizas</th><th></th></tr></thead><tbody>' +
+      lista.map(function (c, i) {
+        var baja = Number(c.comision) < umbral;
+        return '<tr data-i="' + comRamo.indexOf(c) + '"><td>' + E(c.aseguradora) + '</td><td>' + E(c.ramo) + '</td>' +
+          '<td class="num"><input class="in-com" inputmode="decimal" value="' + E(String(c.comision)) + '" aria-label="% de comisión" style="width:70px;text-align:right"></td>' +
+          '<td><span class="badge ' + (baja ? 'sem-amarillo' : 'sem-verde') + '">' + (baja ? 'Baja: aliado 60 %' : 'Alta: % del nivel') + '</span></td>' +
+          '<td class="num">' + (c.polizas || '') + '</td><td><button type="button" class="enlace" data-borrar-com>Quitar</button></td></tr>';
+      }).join('') + '</tbody></table></div><p class="ayuda">' + lista.length + ' combinaciones. El cambio se guarda al salir de la casilla.</p></div>';
+    $('tablaComRamo').querySelectorAll('.in-com').forEach(function (inp) {
+      inp.addEventListener('change', async function () {
+        var c = comRamo[Number(inp.closest('tr').getAttribute('data-i'))], v = Number(inp.value.replace(',', '.'));
+        if (!(v >= 0 && v <= 100)) { inp.value = c.comision; return; }
+        try { await L.guardarComisionRamo(c.aseguradora, c.ramo, v, c.nota); c.comision = v; pintarComisionesRamo(); } catch (e) { alert(L.error(e)); }
+      });
+    });
+    $('tablaComRamo').querySelectorAll('[data-borrar-com]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var c = comRamo[Number(b.closest('tr').getAttribute('data-i'))];
+        if (!window.confirm('¿Quitar ' + c.aseguradora + ' / ' + c.ramo + '?')) return;
+        try { await L.borrarComisionRamo(c.aseguradora, c.ramo); comRamo.splice(comRamo.indexOf(c), 1); pintarComisionesRamo(); } catch (e) { alert(L.error(e)); }
+      });
+    });
+  }
+  function enlazarComisionesRamo() {
+    if (!$('buscaComRamo')) return;
+    $('buscaComRamo').addEventListener('input', pintarComisionesRamo);
+    $('filtroComRamo').addEventListener('change', pintarComisionesRamo);
+    $('fNuevaComRamo').addEventListener('submit', async function (ev) {
+      ev.preventDefault(); var f = ev.target, v = Number(f.comision.value.replace(',', '.'));
+      if (!f.aseguradora.value.trim() || !f.ramo.value.trim() || !(v >= 0 && v <= 100)) return mensaje(f, 'Complete aseguradora, ramo y % (0 a 100).');
+      try { await L.guardarComisionRamo(f.aseguradora.value, f.ramo.value, v, 'Agregada en el panel'); f.reset(); mensaje(f, 'Agregada.', true); cargarComisionesRamo(); } catch (e) { mensaje(f, L.error(e)); }
+    });
+  }
+  enlazarComisionesRamo();
 
   // ---------- Preguntas para enseñarle al asesor IA ----------
   var PUBLICOS = '<option value="todos">Todos (clientes, aliados y equipo)</option><option value="aliado">Solo aliados</option><option value="cliente">Solo clientes</option><option value="equipo">Solo equipo (interno)</option>';
@@ -845,6 +909,12 @@
         if (base && pct) fm.valor.value = String(Math.round(base * pct / 100));
       };
       fm.base.addEventListener('input', calc); fm.pct.addEventListener('input', calc);
+      var sugerirPorPoliza = async function () {
+        var pol = polizas.filter(function (x) { return x.id === fm.poliza.value; })[0];
+        if (!pol || !pol.aseguradora) return;
+        try { var r = await L.porcentajeParaPoliza(s.usuario_id, null, pol.aseguradora, pol.ramo); if (r) { if (r.comision != null) fm.compol.value = String(r.comision); fm.pct.value = String(r.porcentaje); $('pctSugerido').textContent = 'Sugerido ' + r.porcentaje + ' %: ' + r.motivo + '.'; calc(); } } catch (e) { /* manual */ }
+      };
+      fm.poliza.addEventListener('change', sugerirPorPoliza); sugerirPorPoliza();
       fm.compol.addEventListener('change', async function () {
         var c = Number(fm.compol.value.replace(',', '.')); if (!(c > 0)) return;
         try { var r = await L.porcentajeParaPoliza(s.usuario_id, c); if (r) { fm.pct.value = String(r.porcentaje); $('pctSugerido').textContent = 'Sugerido ' + r.porcentaje + ' %: ' + r.motivo + '.'; calc(); } } catch (e) { /* queda el manual */ }

@@ -21,6 +21,7 @@
     <button class="btn btn-s oculto" id="btnAliados" type="button">Aliados</button>
     <button class="btn btn-s oculto" id="btnFormularios" type="button">Formularios</button>
     <button class="btn btn-s oculto" id="btnPreguntas" type="button">Preguntas</button>
+    <button class="btn btn-s oculto" id="btnComisiones" type="button">Comisiones</button>
     <button class="btn btn-s oculto" id="btnEquipo" type="button">Equipo</button>
     <button class="btn btn-s oculto" id="btnRecargar" type="button">Actualizar</button>
     <button class="btn btn-t oculto" id="btnSalir" type="button">Salir</button>
@@ -104,6 +105,15 @@
     </div>
     <div id="listaFormularios"></div>
   </section>
+  <section class="oculto" id="vComisiones">
+    <div class="tarjeta"><h3>Comisión por aseguradora y ramo</h3>
+      <p class="ayuda">Lo que paga cada aseguradora a LPJ por ramo. Se usa para el porcentaje del aliado: si la comisión es menor al umbral, el aliado recibe siempre el porcentaje base; si es igual o mayor, el porcentaje de su nivel. Toda la prima recaudada (incluida la ARL) suma para subir de nivel. La tabla arrancó con el promedio de las pólizas de LevelUp; corrija lo que haga falta.</p>
+      <div id="paramAliados"></div>
+      <div class="fila2"><label>Buscar<input type="search" id="buscaComRamo" placeholder="Aseguradora o ramo"></label><label>Mostrar<select id="filtroComRamo"><option value="">Todas</option><option value="baja">Solo comisión baja</option><option value="alta">Solo comisión alta</option></select></label></div>
+    </div>
+    <div class="tarjeta"><form class="form fila2" id="fNuevaComRamo" novalidate><label>Aseguradora<input name="aseguradora" maxlength="80" placeholder="Ej. ESTADO GENERALES"></label><label>Ramo<input name="ramo" maxlength="80" placeholder="Ej. CUMPLIMIENTO"></label><label>% comisión<input name="comision" inputmode="decimal" maxlength="6"></label><div class="acciones"><button class="btn btn-s" type="submit">Agregar</button></div><div class="msg"></div></form></div>
+    <div id="tablaComRamo"></div>
+  </section>
   <section class="oculto" id="vPreguntas">
     <div class="tarjeta">
       <h3>Enséñele al asesor IA</h3>
@@ -127,8 +137,8 @@
 
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
-<script src="pyme/datos.js?v=20261203z"></script>
-<script src="pyme/asesor.js?v=20261203z"></script>
+<script src="pyme/datos.js?v=20261205a"></script>
+<script src="pyme/asesor.js?v=20261205a"></script>
 <script src="pyme/chat-flotante.js?v=20261122c"></script>
 <script src="pyme/chat-pyme.js?v=20261130b"></script>
 </body>

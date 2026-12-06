@@ -392,7 +392,12 @@
     guardarFaq: async function (id, cambios) { exigir(); return revisar(await sb.from('faq').update(Object.assign({ actualizado: new Date().toISOString() }, cambios)).eq('id', id).select()); },
     borrarFaq: async function (id) { exigir(); revisar(await sb.from('faq').delete().eq('id', id)); },
     nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
-    porcentajeParaPoliza: async function (aliadoId, comisionPct) { exigir(); var r = revisar(await sb.rpc('porcentaje_para_poliza', { p_usuario: aliadoId, p_comision_poliza: comisionPct })); return (r && r[0]) || null; },
+    porcentajeParaPoliza: async function (aliadoId, comisionPct, aseguradora, ramo) { exigir(); var r = revisar(await sb.rpc('porcentaje_para_poliza', { p_usuario: aliadoId, p_comision_poliza: comisionPct == null ? null : comisionPct, p_aseguradora: aseguradora || null, p_ramo: ramo || null })); return (r && r[0]) || null; },
+    comisionesRamo: async function () { exigir(); return revisar(await sb.from('comisiones_ramo').select('*').order('aseguradora').order('ramo').limit(2000)); },
+    guardarComisionRamo: async function (aseguradora, ramo, comision, nota) { exigir(); return revisar(await sb.from('comisiones_ramo').upsert({ aseguradora: aseguradora.trim().toUpperCase(), ramo: ramo.trim().toUpperCase(), comision: comision, nota: nota || null, actualizado: new Date().toISOString() }).select()); },
+    borrarComisionRamo: async function (aseguradora, ramo) { exigir(); revisar(await sb.from('comisiones_ramo').delete().eq('aseguradora', aseguradora).eq('ramo', ramo)); },
+    parametrosAliados: async function () { exigir(); return revisar(await sb.from('parametros_aliados').select('*').order('clave')); },
+    guardarParametro: async function (clave, valor) { exigir(); return revisar(await sb.from('parametros_aliados').update({ valor: valor }).eq('clave', clave).select()); },
     guardarNivel: async function (orden, c) { exigir(); return revisar(await sb.from('niveles_aliado').update(c).eq('orden', orden).select()); },
     misOportunidades: async function () { exigir(); return revisar(await sb.from('oportunidades').select('*').order('proximo_seguimiento', { ascending: true, nullsFirst: false }).order('actualizado', { ascending: false }).limit(1000)); },
     guardarOportunidad: async function (id, datos) {
