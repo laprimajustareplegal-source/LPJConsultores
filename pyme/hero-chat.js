@@ -42,8 +42,8 @@
   // Atajos de solicitudes dentro del panel: cualquier trámite a un toque, según quién escribe.
   var chat = document.querySelector('.pyme-chat');
   if (chat && form && !document.getElementById('pcAtajos')) {
-    var GENERAL = [['Cotizar un seguro', 'Quiero cotizar un seguro.'], ['Mejorar mi póliza', 'Quiero revisar y mejorar una póliza que ya tengo.'], ['Reportar un siniestro', 'Necesito reportar un siniestro.'],
-      ['Certificado o cambio', 'Necesito un certificado o un cambio en mi póliza.'], ['Pagos', 'Tengo una pregunta sobre el pago de mi póliza.'], ['Hablar con un asesor', 'Quiero hablar con un asesor humano.']];
+    var GENERAL = [['Cotizar un seguro', 'Quiero cotizar un seguro.'], ['Revisar mi póliza actual', 'Quiero revisar y mejorar una póliza que ya tengo.'], ['Reportar un siniestro', 'Necesito reportar un siniestro.'],
+      ['Pedir un certificado o un cambio', 'Necesito un certificado o un cambio en mi póliza.'], ['Pagar o consultar cuotas', 'Tengo una pregunta sobre el pago de mi póliza.'], ['Hablar con un asesor', 'Quiero hablar con un asesor humano.']];
     var ALIADO = [['Valor estimado', 'Necesito un valor estimado para un cliente.'], ['Cotización formal', 'Quiero pedir una cotización formal para un cliente.'], ['Mis negocios', 'Muéstrame mis negocios y los seguimientos de hoy.'],
       ['Mi rendimiento', '¿Cómo va mi rendimiento y mi cupo de cotizaciones?'], ['Documentos de un cliente', 'Necesito los documentos de la póliza de un cliente.'], ['Siniestro de un cliente', 'Un cliente mío tuvo un siniestro.'], ['Aprender', 'Quiero aprender: dame la siguiente lección de la escuela de asesores.']];
     var EQUIPO = [['Buscar cliente', 'Busca un cliente: '], ['Pagos pendientes', '¿Qué pagos pendientes hay esta semana?'], ['Pólizas por vencer', '¿Qué pólizas vencen en los próximos 30 días?'],
