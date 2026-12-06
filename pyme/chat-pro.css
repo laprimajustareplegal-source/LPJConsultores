@@ -102,3 +102,11 @@
 /* Inicio sin video: azul noche con un halo sutil detrás del chat */
 .sobrio .hero-video.sin-video{background:radial-gradient(ellipse 70% 55% at 50% 42%,rgba(22,68,200,.22) 0%,rgba(11,18,34,0) 70%),#0b1222!important}
 .sobrio .hero-video.sin-video::after{background:linear-gradient(180deg,rgba(11,18,34,0) 70%,#0b1222 100%)!important}
+
+/* Menú: SOAT como enlace discreto y listas de productos en el menú lateral */
+.sobrio .nav-acciones .nav-soat{background:transparent!important;color:#fff!important;border:0!important;font-weight:500}
+.sobrio .nav-acciones .nav-soat:hover{background:rgba(255,255,255,.1)!important}
+.panel-productos{margin-bottom:22px}
+.panel-productos li a{padding:11px 0!important;font-size:.9rem!important}
+.panel-body .panel-cuentas-tit{margin-top:6px}
+.megadrop a[data-chat]{white-space:nowrap}

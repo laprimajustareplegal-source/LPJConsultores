@@ -73,4 +73,15 @@
       }).catch(function () {});
     }
   }
+
+  // Productos del menú (barra y menú lateral): abren el chat con el producto ya elegido.
+  document.addEventListener('click', function (ev) {
+    var l = ev.target.closest('[data-chat]');
+    if (!l) return;
+    ev.preventDefault();
+    if (typeof window.closeMenu === 'function') { try { window.closeMenu(); } catch (e) {} }
+    var md = l.closest('.megadrop'); if (md) { md.style.display = 'none'; setTimeout(function () { md.style.display = ''; }, 400); }
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(function () { preguntar(l.getAttribute('data-chat')); }, 350);
+  });
 })();
