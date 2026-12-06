@@ -23,7 +23,8 @@
 .sobrio .pyme-sec.conversando .hero-video{opacity:0;transition:opacity .45s ease}
 .sobrio .pyme-sec.conversando .hero-video video{display:none}
 .sobrio .pyme-sec.conversando .pyme-kicker,.sobrio .pyme-sec.conversando .pyme-contacto,.sobrio .pyme-sec.conversando .hero-confianza{display:none!important}
-.sobrio .pyme-sec.conversando{justify-content:flex-start!important;padding-top:calc(var(--alto-nav,80px) + 28px)!important}
+.sobrio .pyme-sec.conversando{justify-content:flex-start!important;padding-top:calc(var(--alto-nav,80px) + 18px)!important;padding-bottom:24px!important;min-height:100svh!important}
+.sobrio .pyme-sec.conversando .hero-casos,.sobrio .pyme-sec.conversando .hero-aliado{display:none!important}
 
 .sobrio .pyme-sec.conversando .pyme-chat{
   --negro:#14213d;--azul-oscuro:#0f2060;--azul:#1b3a8f;--azul-boton:#1644c8;--gris-texto:#5a6272;--gris-borde:#e1e5ee;--gris-fondo:#f4f6fa;
@@ -45,7 +46,7 @@
 
 /* Mensajes */
 .sobrio .pyme-sec.conversando .pc-mensajes{display:flex!important;background:#f4f6fa!important;padding:22px 22px 18px!important;gap:14px;
-  height:clamp(360px,calc(100svh - var(--alto-nav,80px) - 300px),700px)!important;max-height:none!important;-webkit-mask-image:none!important;mask-image:none!important;
+  height:clamp(240px,calc(100svh - var(--alto-nav,80px) - 262px),700px)!important;max-height:none!important;-webkit-mask-image:none!important;mask-image:none!important;
   scrollbar-color:#c5ccda transparent}
 .sobrio .pyme-sec.conversando .pc-msg{font-size:1rem!important;line-height:1.62!important}
 .sobrio .pyme-sec.conversando .pc-bot{background:#fff!important;color:#14213d!important;border:1px solid #e3e7ef!important;border-radius:4px 16px 16px 16px!important;
