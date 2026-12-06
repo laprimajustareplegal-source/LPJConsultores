@@ -98,3 +98,7 @@
 }
 @media (prefers-reduced-motion:reduce){.sobrio .pyme-sec.conversando .hero-video{transition:none}}
 .sobrio .pyme-chat.pc-soltar{outline:2px dashed #1644c8;outline-offset:4px}
+
+/* Inicio sin video: azul noche con un halo sutil detrás del chat */
+.sobrio .hero-video.sin-video{background:radial-gradient(ellipse 70% 55% at 50% 42%,rgba(22,68,200,.22) 0%,rgba(11,18,34,0) 70%),#0b1222!important}
+.sobrio .hero-video.sin-video::after{background:linear-gradient(180deg,rgba(11,18,34,0) 70%,#0b1222 100%)!important}

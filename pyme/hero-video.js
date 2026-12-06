@@ -13,6 +13,8 @@
   capa.className = 'hero-video'; capa.setAttribute('aria-hidden', 'true');
   capa.style.backgroundImage = 'url(' + (window.LPJ_POSTER || 'video/hero-poster.jpg?v=3') + ')';
   sec.insertBefore(capa, sec.firstChild); sec.classList.add('con-video');
+  // Inicio sin video: fondo sobrio (el chat es el protagonista).
+  if (window.LPJ_SIN_VIDEO) { capa.style.backgroundImage = 'none'; capa.classList.add('sin-video'); return; }
 
   var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var ahorro = navigator.connection && navigator.connection.saveData;
