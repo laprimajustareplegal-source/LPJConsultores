@@ -110,3 +110,16 @@
 .panel-productos li a{padding:11px 0!important;font-size:.9rem!important}
 .panel-body .panel-cuentas-tit{margin-top:6px}
 .megadrop a[data-chat]{white-space:nowrap}
+
+/* LPJ en cifras */
+.sobrio .px-cifras{background:#0b1222;padding:clamp(56px,7vw,96px) 0 clamp(24px,3vw,40px);border-top:1px solid rgba(255,255,255,.08)}
+.sobrio .px-cifras-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0}
+.sobrio .px-cifras-grid>div{display:flex;flex-direction:column-reverse;gap:10px;padding:0 clamp(16px,2.4vw,36px);border-left:1px solid rgba(255,255,255,.12)}
+.sobrio .px-cifras-grid>div:first-child{border-left:0;padding-left:0}
+.sobrio .px-cifras-grid dd{margin:0;font-size:clamp(2.4rem,4.6vw,4.2rem);font-weight:500;letter-spacing:-.03em;line-height:1;color:#fff}
+.sobrio .px-cifras-grid dt{font-size:.95rem;color:#9aa6c2;line-height:1.4}
+.sobrio .px-cifras-nota{margin:28px 0 0;font-size:.78rem;color:rgba(154,166,194,.7)}
+@media (max-width:900px){
+  .sobrio .px-cifras-grid{grid-template-columns:1fr 1fr;row-gap:36px}
+  .sobrio .px-cifras-grid>div:nth-child(3){border-left:0;padding-left:0}
+}

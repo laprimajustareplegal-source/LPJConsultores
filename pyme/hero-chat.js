@@ -47,11 +47,11 @@
   var chat = document.querySelector('.pyme-chat');
   if (chat && form && !document.getElementById('pcAtajos')) {
     var GENERAL = [['Cotizar un seguro', 'Quiero cotizar un seguro.'], ['Revisar mi póliza actual', 'Quiero revisar y mejorar una póliza que ya tengo.'], ['Reportar un siniestro', 'Necesito reportar un siniestro.'],
-      ['Pedir un certificado', 'Necesito un certificado de mi póliza.'], ['Modificar mi póliza', 'Quiero modificar mi póliza: incluir o excluir algo, cambiar el valor asegurado, el beneficiario o mis datos.'], ['Pagar o consultar cuotas', 'Tengo una pregunta sobre el pago de mi póliza.'], ['Hablar con un asesor', 'Quiero hablar con un asesor humano.']];
+      ['Pedir un certificado', 'Necesito un certificado de mi póliza.'], ['Modificar mi póliza', 'Quiero modificar mi póliza, por ejemplo incluir o excluir algo, cambiar el valor asegurado, el beneficiario o mis datos.'], ['Pagar o consultar cuotas', 'Tengo una pregunta sobre el pago de mi póliza.'], ['Hablar con un asesor', 'Quiero hablar con un asesor humano.']];
     var ALIADO = [['Valor estimado', 'Necesito un valor estimado para un cliente.'], ['Cotización formal', 'Quiero pedir una cotización formal para un cliente.'], ['Mis negocios', 'Muéstrame mis negocios y los seguimientos de hoy.'],
-      ['Mi rendimiento', '¿Cómo va mi rendimiento y mi cupo de cotizaciones?'], ['Documentos de un cliente', 'Necesito los documentos de la póliza de un cliente.'], ['Siniestro de un cliente', 'Un cliente mío tuvo un siniestro.'], ['Aprender', 'Quiero aprender: dame la siguiente lección de la escuela de asesores.']];
-    var EQUIPO = [['Buscar cliente', 'Busca un cliente: '], ['Pagos pendientes', '¿Qué pagos pendientes hay esta semana?'], ['Pólizas por vencer', '¿Qué pólizas vencen en los próximos 30 días?'],
-      ['Documentos', 'Necesito los documentos de la póliza de: '], ['Resumen del día', 'Dame el resumen general de hoy.']];
+      ['Mi rendimiento', '¿Cómo va mi rendimiento y mi cupo de cotizaciones?'], ['Documentos de un cliente', 'Necesito los documentos de la póliza de un cliente.'], ['Siniestro de un cliente', 'Un cliente mío tuvo un siniestro.'], ['Aprender', 'Quiero aprender. Dame la siguiente lección de la escuela de asesores.']];
+    var EQUIPO = [['Buscar cliente', 'Busca el cliente '], ['Pagos pendientes', '¿Qué pagos pendientes hay esta semana?'], ['Pólizas por vencer', '¿Qué pólizas vencen en los próximos 30 días?'],
+      ['Documentos', 'Necesito los documentos de la póliza de '], ['Resumen del día', 'Dame el resumen general de hoy.']];
     var barra = document.createElement('div');
     barra.className = 'pc-atajos'; barra.id = 'pcAtajos'; barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Solicitudes frecuentes');
     function pintar(lista) {
@@ -59,7 +59,7 @@
       lista.forEach(function (a) {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = a[0];
         b.addEventListener('click', function () {
-          if (/: $/.test(a[1])) { input.value = a[1]; input.focus(); return; } // necesita un dato: lo completa la persona
+          if (/ $/.test(a[1])) { input.value = a[1]; input.focus(); return; } // necesita un dato: lo completa la persona
           preguntar(a[1]);
         });
         barra.appendChild(b);
