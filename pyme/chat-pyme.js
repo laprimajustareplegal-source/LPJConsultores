@@ -353,7 +353,7 @@
   function conEnlaces(nodo, texto) {
     var partes = String(texto).split(/(https:\/\/[^\s<>"')\]]+)/);
     partes.forEach(function (p, i) {
-      if (i % 2) { var a = document.createElement('a'); var limpio = p.replace(/[.,;:]+$/, ''); a.href = limpio; a.target = '_blank'; a.rel = 'noopener'; a.textContent = /\.pdf|comparativo/i.test(limpio) ? 'Descargar el comparativo (PDF)' : limpio; nodo.appendChild(a); if (limpio.length < p.length) nodo.appendChild(document.createTextNode(p.slice(limpio.length))); }
+      if (i % 2) { var a = document.createElement('a'); var limpio = p.replace(/[.,;:]+$/, ''); a.href = limpio; a.target = '_blank'; a.rel = 'noopener'; a.textContent = /comparativo/i.test(limpio) ? 'Descargar el comparativo (PDF)' : /\.pdf(\?|$)/i.test(limpio) ? 'Descargar ' + (/sarlaft|FCC_|conocimiento/i.test(limpio) ? 'el formulario SARLAFT' : 'el documento') + ' (PDF)' : (/^https?:\/\/(www\.)?laprimajusta\.co/.test(limpio) ? limpio.replace(/^https?:\/\/(www\.)?/, '') : limpio); nodo.appendChild(a); if (limpio.length < p.length) nodo.appendChild(document.createTextNode(p.slice(limpio.length))); }
       else if (p) nodo.appendChild(document.createTextNode(p));
     });
   }

@@ -281,7 +281,10 @@
       return;
     }
     if (!solicitudes.length) {
-      t.innerHTML = '<div class="vacio">Aún no tiene solicitudes.<br><a class="btn btn-p" href="./#cotizar">Cotizar o mejorar mi póliza PYME</a></div>';
+      t.innerHTML = esAliado
+        ? '<div class="vacio">Aún no tiene solicitudes.<br><button type="button" class="btn btn-p" id="solPrimera">Cotizar para un cliente</button></div>'
+        : '<div class="vacio">Aún no tiene solicitudes.<br><a class="btn btn-p" href="./#cotizar">Cotizar un seguro</a></div>';
+      if (esAliado) $('solPrimera').addEventListener('click', function () { preguntarChat('Quiero cotizar para un cliente. Pregúntame lo que necesites.'); });
       return;
     }
     t.innerHTML = '<div class="lista-sol">' + solicitudes.map(itemSolicitud).join('') + '</div>';
@@ -796,7 +799,7 @@
           '<ul class="acad-lecciones">' + n.lecciones.map(function (l) {
             var p = m[l[0]], est = p && p.aprobada ? 'aprobada' : p ? 'intento' : 'pendiente';
             var txt = est === 'aprobada' ? 'Aprobada · ' + p.mejor + ' / 100' : est === 'intento' ? 'Mejor puntaje ' + p.mejor + ' / 100 · ' + p.intentos + ' intento' + (p.intentos > 1 ? 's' : '') : 'Pendiente';
-            return '<li class="acad-' + est + '"><div><b>' + E(l[1]) + '</b><small>' + E(txt) + (p && p.nota && !p.aprobada ? ' · Repasar ' + E(p.nota) : '') + '</small></div>' +
+            return '<li class="acad-' + est + '"><div><b>' + E(l[1]) + '</b><small>' + E(txt) + (p && p.nota && !p.aprobada ? ' · ' + E(/^repas/i.test(p.nota) ? p.nota : 'Repasar ' + p.nota) : '') + '</small></div>' +
               '<div class="acad-btns"><button type="button" class="btn btn-t" data-estudiar="' + E(l[0]) + '">Estudiar</button><button type="button" class="btn btn-s" data-quiz="' + E(l[0]) + '">' + (/simulacro/.test(l[0]) ? 'Simulacro' : 'Quiz') + '</button></div></li>';
           }).join('') + '</ul></div>';
       }).join('') +
@@ -827,7 +830,7 @@
     if (nivel) {
       var pctAct = nivel.porcentaje_actual == null ? nivel.nivel_porcentaje : nivel.porcentaje_actual;
       var avance = nivel.siguiente ? Math.max(4, Math.min(100, 100 * (Number(nivel.prima_12m) || 0) / ((Number(nivel.prima_12m) || 0) + (Number(nivel.falta_prima) || 1)))) : 100;
-      nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Su nivel: ' + E(nivel.nivel) + ' · ' + E(String(pctAct).replace('.', ',')) + ' % de la comisión</h3>' +
+      nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Nivel ' + E(nivel.nivel) + ' · ' + E(String(pctAct).replace('.', ',')) + ' % de la comisión</h3>' +
         '<p class="ayuda">' + E(nivel.nivel_beneficios || '') + '</p>' +
         (nivel.siguiente ? '<div class="barra-nivel"><span style="width:' + avance + '%"></span></div>' +
           '<p>Para subir a <b>' + E(nivel.siguiente) + '</b> (' + E(String(nivel.siguiente_porcentaje).replace('.', ',')) + ' %) le faltan <b>' + L.pesos(nivel.falta_prima) + '</b> de prima recaudada en los últimos 12 meses' +
