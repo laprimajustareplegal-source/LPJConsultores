@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var GA4_ID = 'G-RY0FK68E51';   // Google Analytics 4, propiedad LPJ Consultores (cuenta de amparate)
-  var LINKEDIN_ID = '';     // Ej. '1234567' (LinkedIn Insight Tag, Campaign Manager)
+  var LINKEDIN_ID = '10235074';   // LinkedIn Insight Tag, cuenta publicitaria La Prima Justa (513956278)
 
   var C = window.LPJ_CONFIG || {};
   if (!C.supabaseUrl || !C.supabaseKey || navigator.webdriver) return;
@@ -78,7 +78,9 @@
     window.gtag('config', GA4_ID, { anonymize_ip: true, page_location: pagina });
     cargar('https://www.googletagmanager.com/gtag/js?id=' + GA4_ID);
   }
-  if (LINKEDIN_ID) {
+  // LinkedIn solo en las páginas informativas (acuerdo de LinkedIn: nada en páginas que recogen datos sensibles).
+  var informativa = /^\/(index\.html)?$|^\/seguros\/|^\/quienes-somos\.html$/.test(location.pathname);
+  if (LINKEDIN_ID && informativa) {
     window._linkedin_partner_id = LINKEDIN_ID;
     window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || []; window._linkedin_data_partner_ids.push(LINKEDIN_ID);
     cargar('https://snap.licdn.com/li.lms-analytics/insight.min.js');
