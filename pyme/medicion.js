@@ -4,7 +4,7 @@
    Para sumar Google Analytics 4 o la etiqueta de LinkedIn, llene los identificadores de abajo. */
 (function () {
   'use strict';
-  var GA4_ID = '';          // Ej. 'G-XXXXXXXXXX' (Google Analytics 4)
+  var GA4_ID = 'G-RY0FK68E51';   // Google Analytics 4, propiedad LPJ Consultores (cuenta de amparate)
   var LINKEDIN_ID = '';     // Ej. '1234567' (LinkedIn Insight Tag, Campaign Manager)
 
   var C = window.LPJ_CONFIG || {};
@@ -71,7 +71,11 @@
   function cargar(src) { var s = document.createElement('script'); s.async = true; s.src = src; document.head.appendChild(s); }
   if (GA4_ID) {
     window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag('js', new Date()); window.gtag('config', GA4_ID, { anonymize_ip: true });
+    window.gtag('js', new Date()); // A Google solo va la página y las campañas (utm), nunca lo que la persona escribió (?q=) ni enlaces de acceso (#).
+    var q = new URLSearchParams(location.search), limpio = new URLSearchParams();
+    q.forEach(function (v, k) { if (/^utm_|^gclid$|^li_fat_id$/.test(k)) limpio.set(k, v); });
+    var pagina = location.origin + location.pathname + (String(limpio) ? '?' + limpio : '');
+    window.gtag('config', GA4_ID, { anonymize_ip: true, page_location: pagina });
     cargar('https://www.googletagmanager.com/gtag/js?id=' + GA4_ID);
   }
   if (LINKEDIN_ID) {
