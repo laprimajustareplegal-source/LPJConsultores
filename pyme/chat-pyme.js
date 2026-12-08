@@ -256,7 +256,7 @@
     el.enviar.disabled = false;
     el.mensajes.innerHTML = '';
     var nombre = perfil && perfil.nombre ? ', ' + perfil.nombre.split(' ')[0] : '';
-    var saludo = 'Hola' + nombre + '. ' + (window.LPJ_SALUDO || 'Soy el asistente PYME de LPJ Consultores. Le ayudo a cotizar o mejorar el seguro de su empresa y resuelvo sus dudas.');
+    var saludo = 'Hola' + nombre + '. ' + (esAliado && window.LPJ_SALUDO_ALIADO ? window.LPJ_SALUDO_ALIADO : null || window.LPJ_SALUDO || 'Soy el asistente PYME de LPJ Consultores. Le ayudo a cotizar o mejorar el seguro de su empresa y resuelvo sus dudas.');
     var mias = usuario ? abiertas : [];
     bot(saludo, function () {
       if (!mias.length) return menuInicio();
@@ -271,6 +271,20 @@
   }
 
   function menuInicio() {
+    if (esAliado) {
+      // Aliados: atajos de su trabajo diario; cada uno se envía al asesor IA como pregunta.
+      var ALI = [
+        ['Valor estimado para un cliente', 'Quiero un valor estimado para un cliente. Pregúntame lo que necesites del riesgo.'],
+        ['Cotización formal', 'Quiero pedir una cotización formal para un cliente. Dime qué documentos y datos necesitas.'],
+        ['Estudiar en la Academia', 'Academia LPJ. ¿Cuál es mi siguiente lección? Enséñamela.'],
+        ['Practicar una venta', 'Quiero practicar una venta. Hazme un simulacro con un cliente difícil y al final califícame.']
+      ];
+      return opciones(ALI.map(function (a) { return a[0]; }).concat(['Tengo una pregunta']), function (v) {
+        var a = ALI.filter(function (x) { return x[0] === v; })[0];
+        if (!a) { bot('Claro, escríbala abajo.'); return el.input.focus(); }
+        el.input.value = a[1]; alEscribir();
+      });
+    }
     var ops = [window.LPJ_MULTIRAMO ? 'Cotizar un seguro para mi empresa' : 'Cotizar mi póliza PYME', 'Mejorar mi póliza actual', 'Tengo una pregunta'];
     if (LPJ.configurado && usuario) ops.push('Ver mis solicitudes');
     opciones(ops, function (v) {
