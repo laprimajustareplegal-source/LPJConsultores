@@ -57,7 +57,7 @@
   f.className = 'franja-aseg'; f.setAttribute('aria-label', 'Aseguradoras con las que trabajamos');
   var fila = '<div class="fa-fila">';
   logos.forEach(function (l) {
-    fila += '<img src="img/aseguradoras/' + l[0] + '" alt="' + l[1] + '"' + (l[3] ? ' class="' + l[3] + '"' : '') + ' style="--h:' + l[2] + 'px" loading="lazy" decoding="async">';
+    fila += '<img src="img/aseguradoras/' + l[0] + '?v=2" alt="' + l[1] + '"' + (l[3] ? ' class="' + l[3] + '"' : '') + ' style="--h:' + l[2] + 'px" loading="lazy" decoding="async">';
   });
   fila += '</div>';
   f.innerHTML = fila;
