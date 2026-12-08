@@ -50,7 +50,8 @@
     ['axa-colpatria.png', 'AXA Colpatria', 42, 'fa-propio'], ['sura.svg', 'SURA', 31], ['allianz.svg', 'Allianz', 26], ['bolivar.svg', 'Seguros Bolívar', 40, 'fa-propio'],
     ['mapfre.svg', 'MAPFRE', 25], ['hdi.svg', 'HDI Seguros', 29], ['bbva.svg', 'BBVA Seguros', 24],
     ['estado.svg', 'Seguros del Estado', 46, 'fa-propio'], ['equidad.svg', 'La Equidad Seguros', 38], ['solidaria.svg', 'Aseguradora Solidaria de Colombia', 38],
-    ['mundial.png', 'Seguros Mundial', 30, 'fa-propio'], ['sbs.png', 'SBS Seguros', 28, 'fa-propio'], ['colsanitas.png', 'Colsanitas', 26, 'fa-propio']
+    ['mundial.png', 'Seguros Mundial', 30, 'fa-propio'], ['sbs.png', 'SBS Seguros', 28, 'fa-propio'], ['colsanitas.png', 'Colsanitas', 26, 'fa-propio'],
+    ['qualitas.png', 'Quálitas Compañía de Seguros', 36], ['terrawind.png', 'Terrawind Global Protection', 30]
   ];
   var f = document.createElement('section');
   f.className = 'franja-aseg'; f.setAttribute('aria-label', 'Aseguradoras con las que trabajamos');
