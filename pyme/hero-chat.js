@@ -65,6 +65,7 @@
         var b = document.createElement('button'); b.type = 'button'; b.textContent = a[0];
         b.addEventListener('click', function () {
           if (/ $/.test(a[1])) { input.value = a[1]; input.focus(); return; } // necesita un dato: lo completa la persona
+          if (a[0] === 'Cotizar un seguro' && window.LPJCotizar && window.LPJCotizar()) return; // menú de ramos (empresa o personas)
           preguntar(a[1]);
         });
         barra.appendChild(b);

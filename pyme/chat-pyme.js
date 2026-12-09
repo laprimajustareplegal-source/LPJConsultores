@@ -285,7 +285,7 @@
         el.input.value = a[1]; alEscribir();
       });
     }
-    var ops = [window.LPJ_MULTIRAMO ? 'Cotizar un seguro para mi empresa' : 'Cotizar mi póliza PYME', 'Mejorar mi póliza actual', 'Tengo una pregunta'];
+    var ops = [window.LPJ_MULTIRAMO ? 'Cotizar un seguro' : 'Cotizar mi póliza PYME', 'Mejorar mi póliza actual', 'Tengo una pregunta'];
     if (LPJ.configurado && usuario) ops.push('Ver mis solicitudes');
     opciones(ops, function (v) {
       if (v === 'Tengo una pregunta') {
@@ -293,13 +293,41 @@
         el.input.focus();
       } else if (v === 'Ver mis solicitudes') {
         window.location.href = 'mi-cuenta.html';
-      } else if (v === 'Cotizar un seguro para mi empresa') {
-        elegirRamo();
+      } else if (v === 'Cotizar un seguro') {
+        elegirPara();
       } else {
         empezar(v === 'Mejorar mi póliza actual' ? 'mejora' : 'cotizacion');
       }
     });
   }
+
+  // Seguros para personas: cada uno abre la conversación con el asesor IA, que pide los datos y envía la solicitud.
+  var PERSONAS = [
+    ['Carro o moto', 'Quiero cotizar el seguro de mi carro o moto.'],
+    ['Hogar', 'Quiero cotizar un seguro de hogar.'],
+    ['Vida', 'Quiero cotizar un seguro de vida.'],
+    ['Salud o medicina prepagada', 'Quiero cotizar salud complementaria o medicina prepagada.'],
+    ['Accidentes personales', 'Quiero cotizar un seguro de accidentes personales.'],
+    ['Arrendamiento', 'Quiero cotizar un seguro de arrendamiento.'],
+    ['Viaje', 'Quiero cotizar un seguro de viaje.'],
+    ['Mascota', 'Quiero un seguro para mi mascota.'],
+    ['Otro seguro', 'Quiero cotizar otro seguro para mí o mi familia.']
+  ];
+
+  function elegirPara() {
+    bot('¿Para quién es el seguro?', function () {
+      opciones(['Para mi empresa o negocio', 'Para mí o mi familia'], function (v) {
+        if (v === 'Para mi empresa o negocio') return elegirRamo();
+        bot('¿Qué seguro necesita?', function () {
+          opciones(PERSONAS.map(function (a) { return a[0]; }), function (r) {
+            var a = PERSONAS.filter(function (x) { return x[0] === r; })[0];
+            responderPregunta(a ? a[1] : r);
+          });
+        });
+      });
+    });
+  }
+  window.LPJCotizar = function () { if (esAliado) return false; quitarOpciones(); usuarioDice('Cotizar un seguro'); elegirPara(); return true; };
 
   function elegirRamo() {
     bot(RAMO.texto, function () {
