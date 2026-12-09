@@ -79,7 +79,7 @@
     cargar('https://www.googletagmanager.com/gtag/js?id=' + GA4_ID);
   }
   // LinkedIn solo en las páginas informativas (acuerdo de LinkedIn: nada en páginas que recogen datos sensibles).
-  var informativa = /^\/(index\.html)?$|^\/seguros\/|^\/quienes-somos\.html$/.test(location.pathname);
+  var informativa = /^\/(index\.html)?$|^\/seguros\/|^\/quienes-somos\.html$|^\/aliados\.html$/.test(location.pathname);
   if (LINKEDIN_ID && informativa) {
     window._linkedin_partner_id = LINKEDIN_ID;
     window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || []; window._linkedin_data_partner_ids.push(LINKEDIN_ID);
