@@ -51,6 +51,11 @@
     if (!L.configurado) { ver('cargando', false); ver('sinConfig', true); return; }
     enlazarIngreso();
     enlazarPortal();
+    var qp = new URLSearchParams(location.search), th = qp.get('th');
+    if (th && /^[a-f0-9]{20,100}$/i.test(th)) {
+      ver('cargando', false);
+      return mostrarActivar(th, qp.get('tipo') || 'recovery');
+    }
     var recuperando = /type=recovery/.test(L.hashInicial);
     var enlaceMalo = /error_description=|error_code=/.test(L.hashInicial);
     // Si la sesión se cierra en otra pestaña o vence, se vuelve al ingreso sin dejar datos en pantalla.
@@ -93,8 +98,27 @@
     ['fDatos', 'fClave'].forEach(function (i) { $(i).reset(); });
   }
 
+  function mostrarActivar(th, tipo) {
+    ['vPortal', 'vIngreso', 'vNuevaClave'].forEach(function (i) { ver(i, false); });
+    ver('vActivar', true);
+    var b = $('btnActivar');
+    b.onclick = async function () {
+      b.disabled = true; $('msgActivar').textContent = '';
+      try {
+        usuario = await L.canjearEnlace(th, tipo);
+        history.replaceState(null, '', location.pathname);
+        ver('vActivar', false);
+        mostrarNuevaClave();
+      } catch (e) {
+        history.replaceState(null, '', location.pathname);
+        ver('vActivar', false);
+        mostrarIngreso('El enlace venció o ya se usó. Use "Olvidé mi contraseña" para pedir uno nuevo.');
+      }
+    };
+  }
+
   function mostrarNuevaClave() {
-    ['vPortal', 'vIngreso'].forEach(function (i) { ver(i, false); });
+    ['vPortal', 'vIngreso', 'vActivar'].forEach(function (i) { ver(i, false); });
     ver('vNuevaClave', true);
   }
 

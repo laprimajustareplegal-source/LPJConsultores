@@ -188,6 +188,12 @@
       exigir();
       return revisar(await sb.auth.verifyOtp({ email: correo, token: codigo, type: 'email' })).user;
     },
+    // Enlace de un solo uso del correo (crear o cambiar contraseña): se canjea solo cuando la persona hace clic,
+    // así los filtros de seguridad del correo que abren los enlaces no lo dejan vencido.
+    canjearEnlace: async function (tokenHash, tipo) {
+      exigir();
+      return revisar(await sb.auth.verifyOtp({ token_hash: tokenHash, type: tipo === 'invite' ? 'invite' : 'recovery' })).user;
+    },
     salir: async function () { if (sb) { try { await sb.auth.signOut(); } catch (e) { /* la sesión local se borra igual */ } } },
     recuperarClave: async function (correo) {
       exigir();
