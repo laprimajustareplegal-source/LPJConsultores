@@ -1065,6 +1065,41 @@
     f.nombre.value = (perfil && perfil.nombre) || '';
     mensaje(f, '');
     mensaje($('fClave'), '');
+    pintarAseguradoras();
+  }
+
+  // ---------- Aseguradoras del aliado: claves propias (las marca él) y con cuáles le cotiza LPJ ----------
+  async function pintarAseguradoras() {
+    var caja = $('tarjetaAseg'), f = $('fAseg');
+    if (!caja || !f) return;
+    if (!esAliado) { caja.classList.add('oculto'); return; }
+    var d = null;
+    try { d = await L.misAseguradoras(); } catch (e) { d = null; }
+    if (!d) { caja.classList.add('oculto'); return; }   // la base de datos aún no tiene esta función
+    var mias = d.claves_propias || [], bajo = mias.map(function (x) { return x.toLowerCase(); });
+    $('asegOpciones').innerHTML = L.ASEGURADORAS.map(function (n) {
+      return '<label class="check"><input type="checkbox" name="aseg" value="' + E(n) + '"' + (bajo.indexOf(n.toLowerCase()) >= 0 ? ' checked' : '') + '> <span>' + E(n) + '</span></label>';
+    }).join('');
+    var conocidas = L.ASEGURADORAS.map(function (x) { return x.toLowerCase(); });
+    f.otras.value = mias.filter(function (x) { return conocidas.indexOf(x.toLowerCase()) < 0; }).join(', ');
+    var cot = d.cotizar_con || [];
+    $('asegCotizar').textContent = cot.length ? 'LPJ le cotiza con ' + cot.join(', ') + (d.aseguradoras_nota ? '. ' + d.aseguradoras_nota : '.') : '';
+    mensaje(f, '');
+    caja.classList.remove('oculto');
+    if (!f.getAttribute('data-listo')) {
+      f.setAttribute('data-listo', '1');
+      f.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var b = f.querySelector('[type=submit]'), lista = [], vistos = {};
+        f.querySelectorAll('input[name=aseg]:checked').forEach(function (c) { lista.push(c.value); });
+        f.otras.value.split(/[,;]/).forEach(function (x) { x = x.trim(); if (x) lista.push(x); });
+        lista = lista.filter(function (x) { var k = x.toLowerCase(); if (vistos[k]) return false; vistos[k] = 1; return true; });
+        b.disabled = true;
+        try { await L.guardarMisClaves(lista); mensaje(f, 'Aseguradoras guardadas.', true); }
+        catch (e) { mensaje(f, L.error(e)); }
+        b.disabled = false;
+      });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
