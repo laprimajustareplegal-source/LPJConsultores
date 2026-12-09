@@ -420,7 +420,7 @@
         '<label>Nombre del aliado en LevelUp<input type="text" name="levelup" maxlength="160" list="luAliadosLista" value="' + E(a.levelup_nombre || '') + '"></label>' +
         '<div class="fila2"><label>Aseguradoras con clave propia (no cotizarle con estas)<input type="text" name="claves_propias" maxlength="600" list="asegLista" placeholder="Separadas por coma" value="' + E((a.claves_propias || []).join(', ')) + '"></label>' +
         '<label>Aseguradoras que LPJ le cotiza<input type="text" name="cotizar_con" maxlength="600" list="asegLista" placeholder="Separadas por coma" value="' + E((a.cotizar_con || []).join(', ')) + '"></label></div>' +
-        '<label>Nota sobre aseguradoras<input type="text" name="aseguradoras_nota" maxlength="300" placeholder="Ej. Previsora cuando se abra la clave" value="' + E(a.aseguradoras_nota || '') + '"></label>' +
+        '<label>Nota sobre aseguradoras (la ve el aliado en Mis datos)<input type="text" name="aseguradoras_nota" maxlength="300" placeholder="Ej. Previsora cuando se abra la clave" value="' + E(a.aseguradoras_nota || '') + '"></label>' +
         (a.aseguradoras_actualizado ? '<p class="ayuda">Aseguradoras actualizadas el ' + E(L.fecha(a.aseguradoras_actualizado)) + '</p>' : '') +
         '<p class="ayuda nivel-sug" data-nivel="' + E(id) + '"></p>' +
         '<p class="ayuda control-cot" data-control="' + E(id) + '"></p>' +
