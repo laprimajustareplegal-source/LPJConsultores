@@ -177,7 +177,13 @@
         try {
           await L.revisarVinculacion(id, est, nota);
           L.avisarAsesor && L.avisarAsesor('Vinculación de aliado ' + (NOMBRE_VINC[est] || est).toLowerCase(), { Aliado: b.closest('tr').querySelector('b').textContent, Nota: nota || '' });
-          pintarVinculaciones();
+          var aviso = '';
+          if (est === 'aprobado' || est === 'devuelto' || est === 'pausado') {
+            try { var rv = await L.accionVinculacion({ accion: 'avisar_revision', usuario: id }); aviso = 'Se le avisó por correo al aliado (' + rv.avisado + ').'; }
+            catch (e2) { aviso = 'Quedó guardado, pero no se pudo avisar al aliado por correo. ' + L.error(e2); }
+          }
+          await pintarVinculaciones();
+          if (aviso) { var mv = $('msgVinc'); if (mv) { mv.className = 'msg ' + (aviso.indexOf('no se pudo') > -1 ? 'err' : 'ok'); mv.textContent = aviso; } }
         } catch (e) { var m = $('msgVinc'); m.className = 'msg err'; m.textContent = L.error(e); b.disabled = false; }
       });
     });
