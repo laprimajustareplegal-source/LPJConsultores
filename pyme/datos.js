@@ -512,6 +512,14 @@
       return revisar(await sb.from('cuentas_levelup').upsert({ usuario_id: usuarioId, id_cliente: idCliente, vinculado_por: u ? u.id : null }).select().single());
     },
     luDesvincular: async function (usuarioId) { exigir(); revisar(await sb.from('cuentas_levelup').delete().eq('usuario_id', usuarioId)); },
+    // Aseguradoras de cada aliado: claves propias (no se le cotiza con ellas) y con cuáles sí le cotiza LPJ.
+    ASEGURADORAS: ['Allianz', 'AXA Colpatria', 'BBVA Seguros', 'Bolívar', 'Colsanitas', 'Equidad', 'HDI', 'Mapfre', 'Mundial', 'Previsora', 'SBS', 'Seguros del Estado', 'Solidaria', 'SURA', 'Terrawind', 'Zurich'],
+    misAseguradoras: async function () { exigir(); var r = revisar(await sb.rpc('mis_aseguradoras')); return (r && r[0]) || null; },
+    guardarMisClaves: async function (claves) { exigir(); revisar(await sb.rpc('guardar_mis_claves', { p_claves: claves || [] })); },
+    guardarAseguradorasAliado: async function (usuarioId, claves, cotizar, nota) {
+      exigir();
+      revisar(await sb.rpc('guardar_aseguradoras_aliado', { p_usuario: usuarioId, p_claves: claves || [], p_cotizar: cotizar || [], p_nota: nota || null }));
+    },
     aliadoLevelup: async function (usuarioId, nombre) { exigir(); revisar(await sb.from('aliados').update({ levelup_nombre: nombre || null }).eq('usuario_id', usuarioId)); },
     luAliadosNombres: async function () {
       exigir();

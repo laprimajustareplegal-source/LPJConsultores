@@ -129,6 +129,17 @@
           <button class="btn btn-p" type="submit">Guardar</button>
         </form>
       </div>
+      <div class="tarjeta estrecha oculto" id="tarjetaAseg">
+        <h3>Aseguradoras con las que trabajo</h3>
+        <form class="form" id="fAseg" novalidate>
+          <p class="ayuda">Marque las aseguradoras con las que usted ya tiene clave propia. Con esas trabaja directo y LPJ no le cotiza.</p>
+          <div id="asegOpciones"></div>
+          <label>Otras (separadas por coma)<input type="text" name="otras" maxlength="300"></label>
+          <p class="ayuda" id="asegCotizar"></p>
+          <div class="msg" role="alert"></div>
+          <button class="btn btn-p" type="submit">Guardar</button>
+        </form>
+      </div>
       <div class="tarjeta estrecha">
         <h3>Cambiar contraseña</h3>
         <form class="form" id="fClave" novalidate>
@@ -144,8 +155,8 @@
 <script src="pyme/config.js?v=20261203a"></script><script src="pyme/medicion.js?v=3" defer></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
 <script src="pyme/academia-catalogo.js?v=1"></script>
-<script src="pyme/datos.js?v=20261209a"></script>
-<script src="pyme/mi-cuenta.js?v=20261209a"></script>
+<script src="pyme/datos.js?v=20261209b"></script>
+<script src="pyme/mi-cuenta.js?v=20261209b"></script>
 <script src="pyme/chat-flotante.js?v=20261207a"></script>
 <script src="pyme/chat-pyme.js?v=20261208c"></script>
 <script>

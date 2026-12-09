@@ -394,6 +394,13 @@
     });
   }
 
+  // "AXA, Mapfre ; SURA" -> ['AXA', 'Mapfre', 'SURA'] sin vacíos ni repetidos.
+  function listaAseg(txt) {
+    var vistos = {}, out = [];
+    String(txt || '').split(/[,;\n]/).forEach(function (x) { x = x.trim(); var k = x.toLowerCase(); if (x && !vistos[k]) { vistos[k] = 1; out.push(x); } });
+    return out;
+  }
+
   async function pintarAliados() {
     var cont = $('listaAliados');
     cont.innerHTML = '<p class="nada">Cargando…</p>';
@@ -411,6 +418,10 @@
         '<div class="fila2"><label>Nombre del aliado<input type="text" name="nombre" maxlength="120" value="' + E(a.nombre || p.nombre || '') + '"></label>' +
         '<label>% de comisión<input type="text" name="porcentaje" inputmode="decimal" maxlength="6" value="' + E(a.porcentaje == null ? '' : String(a.porcentaje)) + '"></label></div>' +
         '<label>Nombre del aliado en LevelUp<input type="text" name="levelup" maxlength="160" list="luAliadosLista" value="' + E(a.levelup_nombre || '') + '"></label>' +
+        '<div class="fila2"><label>Aseguradoras con clave propia (no cotizarle con estas)<input type="text" name="claves_propias" maxlength="600" list="asegLista" placeholder="Separadas por coma" value="' + E((a.claves_propias || []).join(', ')) + '"></label>' +
+        '<label>Aseguradoras que LPJ le cotiza<input type="text" name="cotizar_con" maxlength="600" list="asegLista" placeholder="Separadas por coma" value="' + E((a.cotizar_con || []).join(', ')) + '"></label></div>' +
+        '<label>Nota sobre aseguradoras<input type="text" name="aseguradoras_nota" maxlength="300" placeholder="Ej. Previsora cuando se abra la clave" value="' + E(a.aseguradoras_nota || '') + '"></label>' +
+        (a.aseguradoras_actualizado ? '<p class="ayuda">Aseguradoras actualizadas el ' + E(L.fecha(a.aseguradoras_actualizado)) + '</p>' : '') +
         '<p class="ayuda nivel-sug" data-nivel="' + E(id) + '"></p>' +
         '<p class="ayuda control-cot" data-control="' + E(id) + '"></p>' +
         '<div class="fila2"><label>Excepción: cotizaciones formales permitidas hasta<input type="date" name="excepcion" value="' + E(a.autoriza_cotizar_hasta || '') + '"></label>' +
@@ -438,13 +449,14 @@
     });
     pintarNiveles();
     cont.insertAdjacentHTML('beforeend', '<datalist id="luAliadosLista">' + nombresLu.map(function (n) { return '<option value="' + E(n) + '">'; }).join('') + '</datalist>');
+    cont.insertAdjacentHTML('beforeend', '<datalist id="asegLista">' + L.ASEGURADORAS.map(function (n) { return '<option value="' + E(n) + '">'; }).join('') + '</datalist>');
     cont.querySelectorAll('form').forEach(function (f) {
       var id = f.getAttribute('data-id');
       f.addEventListener('submit', async function (ev) {
         ev.preventDefault();
         var pct = f.porcentaje.value.replace(',', '.').trim();
         if (!(Number(pct) > 0 && Number(pct) <= 100)) return mensaje(f, 'El porcentaje va de 1 a 100.');
-        try { await L.hacerAliado(id, f.nombre.value.trim(), Number(pct)); await L.aliadoLevelup(id, f.levelup.value.trim()); await L.autorizarCotizar(id, f.excepcion.value || null, f.excepcion_nota.value.trim()); aliados[id].porcentaje = Number(pct); aliados[id].levelup_nombre = f.levelup.value.trim(); mensaje(f, 'Guardado.', true); }
+        try { await L.hacerAliado(id, f.nombre.value.trim(), Number(pct)); await L.aliadoLevelup(id, f.levelup.value.trim()); await L.autorizarCotizar(id, f.excepcion.value || null, f.excepcion_nota.value.trim()); var cl = listaAseg(f.claves_propias.value), cc = listaAseg(f.cotizar_con.value); await L.guardarAseguradorasAliado(id, cl, cc, f.aseguradoras_nota.value.trim()); aliados[id].claves_propias = cl; aliados[id].cotizar_con = cc; aliados[id].aseguradoras_nota = f.aseguradoras_nota.value.trim(); aliados[id].porcentaje = Number(pct); aliados[id].levelup_nombre = f.levelup.value.trim(); mensaje(f, 'Guardado.', true); }
         catch (e) { mensaje(f, L.error(e)); }
       });
       f.querySelector('[data-quitar]').addEventListener('click', async function () {
