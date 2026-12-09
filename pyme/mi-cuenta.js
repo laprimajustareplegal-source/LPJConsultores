@@ -240,7 +240,8 @@
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('act', b.getAttribute('data-t') === t); });
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
     ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento'); ver('tNegocios', t === 'negocios');
-    ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia');
+    ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia'); ver('tVinculacion', t === 'vinculacion');
+    if (t === 'vinculacion') pintarVinculacion();
     if (t === 'inicio') pintarInicio();
     if (t === 'academia') pintarAcademia();
     if (t === 'negocios') pintarNegocios();
@@ -259,7 +260,7 @@
     $('hola').textContent = 'Hola' + (nombre ? ', ' + nombre : '');
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
     ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado);
-    ver('tabInicio', esAliado); ver('tabAcademia', esAliado);
+    ver('tabInicio', esAliado); ver('tabAcademia', esAliado); ver('tabVinculacion', esAliado);
     document.body.classList.toggle('portal-aliado', !!esAliado);
   }
 
@@ -739,6 +740,115 @@
     setTimeout(function () { inp.value = texto; if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }, 150);
   }
 
+  // ---------- Vinculación del aliado: datos, documentos y firma electrónica del contrato ----------
+  var SARLAFT_PN = 'https://www.fasecolda.com/wp-content/uploads/FCC_202508_PN_-V2025-3_VF-1.pdf';
+  var SARLAFT_PJ = 'https://www.fasecolda.com/wp-content/uploads/FCC_202508-PJ_V2025-3_VF-1.pdf';
+  var ESTADO_VINC = {
+    pendiente: ['Por completar', 'Complete sus datos, cargue sus documentos y firme el contrato aquí mismo. Toma unos 10 minutos.'],
+    devuelto: ['Por corregir', 'El equipo de LPJ le pidió ajustar algo antes de aprobar su vinculación.'],
+    firmado: ['Firmado, en revisión', 'Su contrato quedó firmado. El equipo revisa sus documentos y le confirma la aprobación. Ya puede pedir cotizaciones formales.'],
+    aprobado: ['Aprobado', 'Su vinculación con LPJ está aprobada.'],
+    pausado: ['En pausa', 'Su cuenta de aliado está en pausa. Escríbale al equipo de LPJ para reactivarla.']
+  };
+
+  async function pintarVinculacion() {
+    var t = $('tVinculacion');
+    if (!esAliado) { t.innerHTML = ''; return; }
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var v, info;
+    try { v = await L.vinculacion(); } catch (e) { v = null; }
+    try { info = await L.accionVinculacion({ accion: 'vista' }); } catch (e) { t.innerHTML = '<div class="vacio">' + E(e.message) + '</div>'; return; }
+    v = v || { tipo_persona: 'natural', estado: 'pendiente', nombre: perfil && perfil.nombre, correo: usuario.email, telefono: perfil && perfil.celular };
+    var est = info.estado || 'pendiente', editable = est === 'pendiente' || est === 'devuelto';
+    var e = ESTADO_VINC[est] || ESTADO_VINC.pendiente;
+    var h = '<div class="tarjeta"><h3>Su vinculación con LPJ <span class="badge vinc-' + E(est) + '">' + E(e[0]) + '</span></h3><p>' + E(e[1]) + '</p>' +
+      (info.nota && (est === 'devuelto' || est === 'pausado') ? '<p class="aviso-atencion">' + E(info.nota) + '</p>' : '') +
+      (info.contrato_ruta ? '<p><button type="button" class="btn btn-s" id="vincPdf">Descargar mi contrato firmado</button>' + (info.firmado_en ? ' <span class="nota-pie">Firmado el ' + L.fecha(info.firmado_en) + '</span>' : '') + '</p>' : '') + '</div>';
+    if (editable) {
+      var jur = v.tipo_persona === 'juridica';
+      function c(n, et, extra) { return '<label>' + et + '<input type="text" name="' + n + '" value="' + E(v[n] || '') + '" ' + (extra || '') + '></label>'; }
+      h += '<div class="tarjeta"><h3>1. Sus datos</h3><form class="form" id="fVinc" novalidate>' +
+        '<label>Firma como<select name="tipo_persona"><option value="natural"' + (jur ? '' : ' selected') + '>Persona natural</option><option value="juridica"' + (jur ? ' selected' : '') + '>Empresa (persona jurídica)</option></select></label>' +
+        '<div class="fila2 vinc-jur' + (jur ? '' : ' oculto') + '">' + c('razon_social', 'Razón social', 'maxlength="200"') + c('nit', 'NIT', 'maxlength="20" inputmode="numeric"') + '</div>' +
+        '<div class="fila2">' + c('nombre', jur ? 'Representante legal' : 'Nombre completo', 'maxlength="160"') + c('documento', 'Cédula', 'maxlength="20" inputmode="numeric"') + '</div>' +
+        '<div class="fila2">' + c('ciudad', 'Ciudad', 'maxlength="80"') + c('direccion', 'Dirección', 'maxlength="200"') + '</div>' +
+        '<div class="fila2">' + c('telefono', 'Celular', 'maxlength="20" inputmode="tel"') + c('correo', 'Correo para notificaciones', 'maxlength="160" inputmode="email"') + '</div>' +
+        '<h4>Cuenta para el pago de comisiones</h4>' +
+        '<div class="fila2">' + c('banco', 'Banco', 'maxlength="80"') +
+        '<label>Tipo de cuenta<select name="tipo_cuenta"><option value="">Elija</option><option value="ahorros"' + (v.tipo_cuenta === 'ahorros' ? ' selected' : '') + '>Ahorros</option><option value="corriente"' + (v.tipo_cuenta === 'corriente' ? ' selected' : '') + '>Corriente</option></select></label></div>' +
+        '<div class="fila2">' + c('numero_cuenta', 'Número de cuenta', 'maxlength="30" inputmode="numeric"') + c('titular_cuenta', 'Titular de la cuenta', 'maxlength="200"') + '</div>' +
+        '<label>Su cartera actual (opcional)<textarea name="cartera" maxlength="3000" rows="3" placeholder="Si trae clientes, cuéntenos aseguradoras, ramos y número aproximado de pólizas. Si empieza desde cero, déjelo en blanco.">' + E(v.cartera || '') + '</textarea></label>' +
+        '<div class="msg" role="alert"></div><button class="btn btn-p" type="submit">Guardar mis datos</button></form></div>';
+      h += '<div class="tarjeta"><h3>2. Sus documentos</h3><p>Cárguelos en PDF o foto. El SARLAFT es el formato de Fasecolda, diligenciado y firmado con huella. ' +
+        '<a href="' + (jur ? SARLAFT_PJ : SARLAFT_PN) + '" target="_blank" rel="noopener">Descargar el formulario SARLAFT (PDF)</a></p><ul class="vinc-docs">' +
+        info.documentos.map(function (d) {
+          return '<li><span>' + (d.cargado ? '✓ ' : '') + E(d.nombre) + '</span><label class="btn btn-s btn-chico">' + (d.cargado ? 'Reemplazar' : 'Cargar') +
+            '<input type="file" class="oculto" data-tipo="' + E(d.tipo) + '" accept=".pdf,.jpg,.jpeg,.png"></label></li>';
+        }).join('') + '</ul><div class="msg" id="msgVincDocs" role="alert"></div></div>';
+      var listo = !info.faltan_datos.length && !info.faltan_documentos.length;
+      h += '<div class="tarjeta"><h3>3. Firme su contrato</h3>' +
+        (listo ? '' : '<p class="aviso-vence">Para firmar falta ' + E(info.faltan_datos.concat(info.faltan_documentos).join(', ')) + '.</p>') +
+        '<div class="vinc-contrato">' + info.contrato.map(function (b) {
+          return b.t === 'titulo' ? '<h4 class="vc-tit">' + E(b.x) + '</h4>' : b.t === 'sub' ? '<p class="vc-sub">' + E(b.x) + '</p>' : b.t === 'item' ? '<p class="vc-item">• ' + E(b.x) + '</p>' : '<p>' + E(b.x) + '</p>';
+        }).join('') + '</div>' +
+        '<label class="vinc-acepto"><input type="checkbox" id="vincAcepto"' + (listo ? '' : ' disabled') + '> Leí el contrato y acepto firmarlo electrónicamente. Entiendo que la firma con el código que me llega al correo tiene la misma validez que mi firma manuscrita.</label>' +
+        '<p><button type="button" class="btn btn-s" id="vincCodigo"' + (listo ? '' : ' disabled') + '>Enviarme el código de firma</button></p>' +
+        '<div class="vinc-firma oculto" id="vincFirma"><div class="fila2"><label>Código que le llegó al correo<input type="text" id="vincCod" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><span></span></div>' +
+        '<button type="button" class="btn btn-p" id="vincFirmar">Firmar contrato</button></div>' +
+        '<div class="msg" id="msgVinc" role="alert"></div></div>';
+    }
+    t.innerHTML = h;
+    if ($('vincPdf')) $('vincPdf').addEventListener('click', function () { L.abrirArchivo(info.contrato_ruta); });
+    if (!editable) return;
+    var f = $('fVinc');
+    f.tipo_persona.addEventListener('change', function () { t.querySelector('.vinc-jur').classList.toggle('oculto', f.tipo_persona.value !== 'juridica'); });
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var m = f.querySelector('.msg'), b = f.querySelector('button[type=submit]');
+      var datos = {};
+      ['tipo_persona', 'razon_social', 'nit', 'nombre', 'documento', 'ciudad', 'direccion', 'telefono', 'correo', 'banco', 'tipo_cuenta', 'numero_cuenta', 'titular_cuenta', 'cartera']
+        .forEach(function (k) { datos[k] = String(f[k].value || '').trim(); });
+      if (datos.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo)) { m.className = 'msg err'; m.textContent = 'El correo no parece válido.'; return; }
+      b.disabled = true;
+      try { await L.guardarVinculacion(datos); m.className = 'msg ok'; m.textContent = 'Datos guardados.'; setTimeout(pintarVinculacion, 700); }
+      catch (e2) { m.className = 'msg err'; m.textContent = L.error(e2); b.disabled = false; }
+    });
+    t.querySelectorAll('.vinc-docs input[type=file]').forEach(function (inp) {
+      inp.addEventListener('change', async function () {
+        var m = $('msgVincDocs');
+        if (!inp.files || !inp.files[0]) return;
+        m.className = 'msg ok'; m.textContent = 'Cargando…';
+        try {
+          await L.subirArchivo(inp.files[0], { tipo: inp.getAttribute('data-tipo'), clienteNit: 'propio', });
+          m.textContent = 'Documento cargado.'; setTimeout(pintarVinculacion, 600);
+        } catch (e3) { m.className = 'msg err'; m.textContent = L.error(e3); }
+      });
+    });
+    var bc = $('vincCodigo');
+    if (bc) bc.addEventListener('click', async function () {
+      var m = $('msgVinc');
+      if (!$('vincAcepto').checked) { m.className = 'msg err'; m.textContent = 'Marque que leyó y acepta el contrato.'; return; }
+      bc.disabled = true;
+      try {
+        var r = await L.accionVinculacion({ accion: 'codigo' });
+        m.className = 'msg ok'; m.textContent = 'Le enviamos un código de 6 dígitos a ' + r.enviado_a + '. Vence en 10 minutos.';
+        ver('vincFirma', true); $('vincCod').focus();
+        setTimeout(function () { bc.disabled = false; bc.textContent = 'Enviarme otro código'; }, 60000);
+      } catch (e4) { m.className = 'msg err'; m.textContent = e4.message; bc.disabled = false; }
+    });
+    var bf = $('vincFirmar');
+    if (bf) bf.addEventListener('click', async function () {
+      var m = $('msgVinc'), cod = $('vincCod').value.replace(/\D/g, '');
+      if (cod.length !== 6) { m.className = 'msg err'; m.textContent = 'Escriba el código de 6 dígitos.'; return; }
+      bf.disabled = true; m.className = 'msg ok'; m.textContent = 'Firmando…';
+      try {
+        await L.accionVinculacion({ accion: 'firmar', codigo: cod, acepta: $('vincAcepto').checked === true });
+        m.textContent = 'Contrato firmado. Le enviamos la copia en PDF a su correo.';
+        setTimeout(pintarVinculacion, 1200);
+      } catch (e5) { m.className = 'msg err'; m.textContent = e5.message; bf.disabled = false; }
+    });
+  }
+
   // ---------- Inicio del aliado: su día, su nivel y su avance ----------
   async function pintarInicio() {
     var t = $('tInicio');
@@ -747,8 +857,9 @@
     var r = await Promise.all([
       L.nivelAliado().catch(function () { return null; }), L.cupoAliado().catch(function () { return null; }),
       L.misOportunidades().catch(function () { return []; }), L.renovacionesAliado(45).catch(function () { return []; }),
-      L.academiaProgreso().catch(function () { return []; })
+      L.academiaProgreso().catch(function () { return []; }), L.vinculacion().catch(function () { return null; })
     ]);
+    var vinc = r[5], estV = vinc ? vinc.estado : 'pendiente';
     var nivel = r[0], cupo = r[1] || {}, ops = r[2] || [], ren = r[3] || [], prog = r[4] || [];
     var hoy = hoyISO();
     var abiertas = ops.filter(function (o) { return o.etapa !== 'ganada' && o.etapa !== 'perdida'; });
@@ -769,6 +880,7 @@
       ['Practicar una venta', 'Quiero practicar una venta. Haz de cliente difícil.']
     ];
     t.innerHTML =
+      (estV === 'pendiente' || estV === 'devuelto' ? '<div class="aviso-atencion"><span>' + (estV === 'devuelto' ? 'El equipo le pidió ajustar algo en su vinculación.' : 'Falta firmar su contrato con LPJ. Sin él no se pueden pedir cotizaciones formales.') + '</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Completar mi vinculación</button></div>' : '') +
       '<div class="ini-cab">' +
         '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong><span>' + E(String(pctCom).replace('.', ',')) + ' % de la comisión</span>' +
           (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>' +

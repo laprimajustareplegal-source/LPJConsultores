@@ -127,6 +127,7 @@
     ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones', 'btnMetricas'].forEach(function (i) { ver(i, esAdmin); });
     ['btnSolicitudes', 'btnFormularios', 'btnPreguntas'].forEach(function (i) { ver(i, true); });
     if (location.hash === '#preguntas') verPreguntas();
+    if (location.hash === '#aliados' && esAdmin) verAliados();
     await cargar();
     window.setInterval(refrescarLista, 90000);
   }
@@ -139,7 +140,47 @@
   async function verAliados() {
     vista('vAliados');
     pintarComGen();
+    pintarVinculaciones();
     await pintarAliados();
+  }
+
+  var NOMBRE_VINC = { pendiente: 'Por completar', devuelto: 'Devuelto', firmado: 'Firmado, por revisar', aprobado: 'Aprobado', pausado: 'En pausa' };
+  var NOMBRE_DOC = { cedula_rl: 'Cédula', rut: 'RUT', cert_bancaria: 'Cert. bancaria', sarlaft: 'SARLAFT', camara_comercio: 'Cámara de comercio', contrato_aliado: 'Contrato firmado' };
+  async function pintarVinculaciones() {
+    var cont = $('listaVinculaciones'); if (!cont) return;
+    cont.innerHTML = '<p class="nada">Cargando…</p>';
+    var filas;
+    try { filas = await L.vinculacionesEquipo(); } catch (e) { cont.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    if (!filas.length) { cont.innerHTML = '<div class="vacio">No hay aliados.</div>'; return; }
+    cont.innerHTML = '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Aliado</th><th>Estado</th><th>Documentos</th><th>Acciones</th></tr></thead><tbody>' +
+      filas.map(function (r) {
+        var docs = (r.documentos || []).map(function (d) { return '<button type="button" class="enlace" data-ruta="' + E(d.ruta) + '">' + E(NOMBRE_DOC[d.tipo] || d.tipo) + '</button>'; }).join(' · ');
+        var acc = [];
+        if (r.estado === 'firmado') acc.push(['aprobado', 'Aprobar']);
+        if (r.estado === 'firmado' || r.estado === 'pendiente') acc.push(['devuelto', 'Devolver']);
+        if (r.estado !== 'pausado') acc.push(['pausado', 'Pausar']);
+        if (r.estado === 'pausado') acc.push([r.firmado_en || r.nota_equipo ? 'aprobado' : 'pendiente', 'Reactivar']);
+        return '<tr data-id="' + E(r.usuario_id) + '"><td><b>' + E(r.razon_social || r.nombre || '') + '</b><br><span class="ayuda">' + E([r.correo, r.celular, r.documento ? 'C.C. ' + r.documento : '', r.nit ? 'NIT ' + r.nit : ''].filter(Boolean).join(' · ')) + '</span></td>' +
+          '<td>' + E(NOMBRE_VINC[r.estado] || r.estado) + (r.firmado_en ? '<br><span class="ayuda">Firmó el ' + L.fecha(r.firmado_en) + '</span>' : '') + (r.nota_equipo ? '<br><span class="ayuda">' + E(r.nota_equipo) + '</span>' : '') + '</td>' +
+          '<td>' + (docs || '<span class="ayuda">Sin documentos</span>') + '</td>' +
+          '<td>' + acc.map(function (a) { return '<button type="button" class="btn btn-s btn-chico" data-estado="' + a[0] + '">' + a[1] + '</button>'; }).join(' ') + '</td></tr>';
+      }).join('') + '</tbody></table></div><div class="msg" id="msgVinc"></div>';
+    cont.querySelectorAll('[data-ruta]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta')); }); });
+    cont.querySelectorAll('[data-estado]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var id = b.closest('tr').getAttribute('data-id'), est = b.getAttribute('data-estado'), nota = null;
+        if (est === 'devuelto' || est === 'pausado') {
+          nota = window.prompt(est === 'devuelto' ? 'Qué debe corregir el aliado (lo verá en su portal)' : 'Motivo de la pausa (lo verá el aliado)');
+          if (nota === null) return;
+        }
+        b.disabled = true;
+        try {
+          await L.revisarVinculacion(id, est, nota);
+          L.avisarAsesor && L.avisarAsesor('Vinculación de aliado ' + (NOMBRE_VINC[est] || est).toLowerCase(), { Aliado: b.closest('tr').querySelector('b').textContent, Nota: nota || '' });
+          pintarVinculaciones();
+        } catch (e) { var m = $('msgVinc'); m.className = 'msg err'; m.textContent = L.error(e); b.disabled = false; }
+      });
+    });
   }
 
   function numPct(v) { v = String(v || '').replace(',', '.').replace('%', '').trim(); if (!v) return null; var n = Number(v); return n >= 0 && n <= 100 ? n : NaN; }

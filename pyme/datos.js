@@ -397,6 +397,19 @@
     faqTodas: async function (texto) { exigir(); var q = sb.from('faq').select('id,pregunta,respuesta,publico,aseguradora,producto,fuente,veces,aprobada').order('veces', { ascending: false }).limit(300); if (texto) q = q.ilike('pregunta', '%' + texto.replace(/[%_,()]/g, ' ') + '%'); return revisar(await q); },
     guardarFaq: async function (id, cambios) { exigir(); return revisar(await sb.from('faq').update(Object.assign({ actualizado: new Date().toISOString() }, cambios)).eq('id', id).select()); },
     borrarFaq: async function (id) { exigir(); revisar(await sb.from('faq').delete().eq('id', id)); },
+    // ---------- Vinculación del aliado (datos, documentos y firma del contrato) ----------
+    vinculacion: async function () { exigir(); var r = revisar(await sb.from('vinculacion_aliado').select('usuario_id,tipo_persona,nombre,documento,razon_social,nit,ciudad,direccion,telefono,correo,banco,tipo_cuenta,numero_cuenta,titular_cuenta,cartera,estado,firmado_en,contrato_ruta,nota_equipo').limit(1)); return (r && r[0]) || null; },
+    guardarVinculacion: async function (datos) { exigir(); return revisar(await sb.rpc('guardar_vinculacion', { p: datos })); },
+    accionVinculacion: async function (cuerpo) {
+      var tk = await LPJ.token();
+      if (!tk) throw new Error('Su sesión venció. Ingrese de nuevo.');
+      var r = await fetch('https://lpj-consultores.vercel.app/api/vinculacion', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify(cuerpo) });
+      var j = await r.json().catch(function () { return { ok: false, error: 'No se pudo completar. Intente de nuevo.' }; });
+      if (!j.ok) throw new Error(j.error || 'No se pudo completar.');
+      return j;
+    },
+    vinculacionesEquipo: async function () { exigir(); return revisar(await sb.rpc('vinculaciones_equipo')); },
+    revisarVinculacion: async function (usuarioId, estado, nota) { exigir(); return revisar(await sb.rpc('revisar_vinculacion', { p_usuario: usuarioId, p_estado: estado, p_nota: nota || null })); },
     nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
     academiaProgreso: async function () { exigir(); return revisar(await sb.from('academia_progreso').select('leccion,mejor,aprobada,intentos,nota,actualizado')); },
     metricasWeb: async function (dias) { exigir(); return revisar(await sb.rpc('metricas_web', { p_dias: dias || 30 })); },

@@ -289,3 +289,21 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 .acad-btns{display:flex;gap:6px;flex-shrink:0}
 .acad-btns .btn{padding:7px 12px;font-size:.82rem}
 @media (max-width:900px){.acad-cab{grid-template-columns:1fr}.insignias{grid-template-columns:repeat(2,1fr)}.acad-lecciones li{flex-direction:column;align-items:flex-start}}
+/* Vinculación del aliado */
+.vinc-docs{list-style:none;margin:10px 0;padding:0}
+.vinc-docs li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--gris-borde);font-size:.9rem}
+.vinc-docs li:last-child{border-bottom:0}
+.vinc-docs .btn{cursor:pointer}
+.btn-chico{padding:6px 12px;font-size:.82rem}
+.vinc-contrato{max-height:340px;overflow:auto;border:1px solid var(--gris-borde);border-radius:10px;padding:14px 16px;background:#fafbfd;font-size:.82rem;line-height:1.5;margin:8px 0 14px}
+.vinc-contrato p{margin:0 0 8px}
+.vinc-contrato .vc-tit{text-align:center;margin:0 0 10px}
+.vinc-contrato .vc-sub{font-weight:700;margin-top:12px}
+.vinc-contrato .vc-item{padding-left:14px}
+.vinc-acepto{display:flex;gap:10px;align-items:flex-start;font-size:.86rem;margin-bottom:12px}
+.vinc-acepto input{margin-top:3px}
+.vinc-firma{margin:10px 0}
+.nota-pie{font-size:.8rem;color:#667085}
+.badge.vinc-aprobado{background:#e7f6ec;color:#067647}
+.badge.vinc-firmado{background:#eef4ff;color:#3538cd}
+.badge.vinc-devuelto,.badge.vinc-pausado{background:#fef3f2;color:#b42318}
