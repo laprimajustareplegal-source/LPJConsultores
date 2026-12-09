@@ -173,12 +173,12 @@ begin
       order by o.creado desc limit 1;
   end if;
 
-  if vinc = 'pausado' then motivos := motivos || 'pausado';
-  elsif vinc not in ('firmado', 'aprobado') then motivos := motivos || 'sin_contrato'; end if;
-  if c.disponibles <= 0 then motivos := motivos || 'sin_cupo'; end if;
-  if c.estado = 'rojo' and not p_con_documentos then motivos := motivos || 'rojo_sin_documentos'; end if;
-  if venc >= 3 then motivos := motivos || 'resultados_pendientes'; end if;
-  if dup is not null then motivos := motivos || 'duplicada'; end if;
+  if vinc = 'pausado' then motivos := array_append(motivos, 'pausado');
+  elsif vinc not in ('firmado', 'aprobado') then motivos := array_append(motivos, 'sin_contrato'); end if;
+  if c.disponibles <= 0 then motivos := array_append(motivos, 'sin_cupo'); end if;
+  if c.estado = 'rojo' and not p_con_documentos then motivos := array_append(motivos, 'rojo_sin_documentos'); end if;
+  if venc >= 3 then motivos := array_append(motivos, 'resultados_pendientes'); end if;
+  if dup is not null then motivos := array_append(motivos, 'duplicada'); end if;
 
   return jsonb_build_object(
     'aplica', true,
