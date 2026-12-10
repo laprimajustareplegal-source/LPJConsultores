@@ -94,6 +94,7 @@
 
   function limpiarPortal() {
     usuario = null; perfil = null; solicitudes = []; esAliado = false; clienteDocs = '';
+    chatFlotante();
     ['tSolicitudes', 'tPolizas', 'tCartera', 'tComisiones', 'tDocumentos', 'tConversaciones'].forEach(function (i) { $(i).innerHTML = ''; });
     ['fDatos', 'fClave'].forEach(function (i) { $(i).reset(); });
   }
@@ -239,6 +240,8 @@
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
     ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento'); ver('tNegocios', t === 'negocios');
     ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia'); ver('tVinculacion', t === 'vinculacion');
+    ver('tAsesor', t === 'asesor');
+    if (t === 'asesor') { chatEnPortal(); setTimeout(function () { var i = $('pcInput'); if (i) i.focus(); }, 50); }
     if (t === 'vinculacion') pintarVinculacion();
     if (t === 'inicio') pintarInicio();
     if (t === 'academia') pintarAcademia();
@@ -259,6 +262,8 @@
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
     ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado);
     ver('tabInicio', esAliado); ver('tabAcademia', esAliado); ver('tabVinculacion', esAliado);
+    ver('tabAsesor', esAliado);
+    if (esAliado) chatEnPortal(); else chatFlotante();
     document.body.classList.toggle('portal-aliado', !!esAliado);
   }
 
@@ -749,7 +754,30 @@
   }
 
   // ---------- Asesor IA: abrir el chat con una pregunta ----------
+  // Para el aliado el asesor IA vive dentro de su portal (pestaña Asesor IA), no en la burbuja flotante.
+  function chatEnPortal() {
+    var panel = $('cfPanel'), dest = $('asesorEmbebido');
+    if (!panel || !dest || panel.parentNode === dest) return;
+    dest.appendChild(panel);
+    panel.hidden = false;
+    panel.classList.add('embebido');
+  }
+  function chatFlotante() {
+    var panel = $('cfPanel'), caja = document.querySelector('.cf');
+    if (!panel || !caja || panel.parentNode === caja) return;
+    caja.insertBefore(panel, caja.firstChild);
+    panel.hidden = true;
+    panel.classList.remove('embebido');
+    caja.classList.remove('abierto');
+  }
   function preguntarChat(texto) {
+    if (esAliado) {
+      pestanaPortal('asesor');
+      var i2 = $('pcInput'), f2 = $('pcForm');
+      if (!i2 || !f2) return;
+      setTimeout(function () { i2.value = texto; if (f2.requestSubmit) f2.requestSubmit(); else f2.dispatchEvent(new Event('submit', { cancelable: true })); }, 150);
+      return;
+    }
     var panel = $('cfPanel'), boton = $('cfBoton'), inp = $('pcInput'), form = $('pcForm');
     if (panel && panel.hidden && boton) boton.click();
     if (!inp || !form) return;

@@ -14,3 +14,9 @@
   .cf-boton{align-self:flex-end}
   .cf-panel.pyme-chat{width:100%;height:calc(100svh - 24px)}
 }
+
+/* Aliados: el asesor IA va dentro del portal, en su pestaña, y no como burbuja */
+body.portal-aliado .cf{display:none}
+.asesor-embebido .cf-panel.pyme-chat.embebido{order:0;width:100%;height:min(720px,calc(100svh - 200px));min-height:460px;border-radius:16px;box-shadow:0 10px 30px rgba(5,15,50,.12);border:1px solid #e3e8f2}
+.asesor-embebido .embebido .cf-cerrar{display:none}
+@media(max-width:520px){.asesor-embebido .cf-panel.pyme-chat.embebido{height:calc(100svh - 160px);min-height:420px}}
