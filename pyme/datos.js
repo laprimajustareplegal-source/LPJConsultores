@@ -160,7 +160,7 @@
       exigir();
       var r;
       try {
-        r = await sb.auth.signUp({ email: correo, password: clave, options: { data: perfil, emailRedirectTo: C.sitio + '/mi-cuenta.html' } });
+        r = await sb.auth.signUp({ email: correo, password: clave, options: { data: perfil, emailRedirectTo: C.sitio + '/mi-cuenta.html' + (perfil && perfil.quiere_aliado === '1' ? '?aliado=1' : '') } });
       } catch (e) { r = { error: e }; }
       if (r.error) {
         var texto = String(r.error.message || r.error.msg || '') + ' ' + String(r.error.code || '');

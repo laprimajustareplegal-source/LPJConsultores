@@ -151,15 +151,13 @@
       if (!f.autoriza.checked) return mensaje(f, 'Debe autorizar el tratamiento de datos.');
       b.disabled = true; mensaje(f, '');
       try {
-        var r = await L.registrar(d.correo, f.clave.value, { nombre: d.nombre, celular: d.celular, autoriza: 'true' });
+        var quiereAliado = /[?&]aliado=1/.test(location.search);
+        if (quiereAliado) { try { localStorage.setItem('lpj_quiere_aliado', '1'); } catch (e) { /* sin almacenamiento */ } }
+        var r = await L.registrar(d.correo, f.clave.value, quiereAliado ? { nombre: d.nombre, celular: d.celular, autoriza: 'true', quiere_aliado: '1' } : { nombre: d.nombre, celular: d.celular, autoriza: 'true' });
         if (r.requiereConfirmar) { f.reset(); mensaje(f, 'Le enviamos un correo para confirmar su cuenta. Ábralo y luego ingrese aquí.', true); }
         else {
           usuario = r.usuario;
           try { await L.completarPerfil({ nombre: d.nombre, celular: d.celular }); } catch (e) { /* se completa después en Mis datos */ }
-          if (/[?&]aliado=1/.test(location.search)) {
-            try { await L.registrarmeAliado(); } catch (e) { /* el asesor lo activa en su panel */ }
-            L.avisarAsesor('Nuevo aliado inscrito — ' + d.nombre, { Nombre: d.nombre, Correo: d.correo, Celular: d.celular, Comision: '60 %' });
-          }
           f.reset();
           await mostrarPortal();
         }
@@ -270,6 +268,24 @@
     try { perfil = await L.perfil(); } catch (e) { perfil = null; }
     try { esAliado = await L.esAliado(); } catch (e) { esAliado = false; }
     try { esEquipo = await L.esAsesor(); } catch (e) { esEquipo = false; }
+    // Quien se inscribió como aliado (o entra por la página de aliados) queda como aliado aunque haya tenido que
+    // confirmar el correo antes de entrar o ya tuviera cuenta de cliente.
+    if (!esAliado && !esEquipo) {
+      var u = null; try { u = await L.usuario(); } catch (e) { u = null; }
+      var marca = false; try { marca = localStorage.getItem('lpj_quiere_aliado') === '1'; } catch (e) { marca = false; }
+      var quiere = /[?&]aliado=1/.test(location.search) || marca || !!(u && u.user_metadata && u.user_metadata.quiere_aliado === '1');
+      if (quiere) {
+        try {
+          await L.registrarmeAliado();
+          esAliado = await L.esAliado();
+          if (esAliado) {
+            var nom = (perfil && perfil.nombre) || (u && u.user_metadata && u.user_metadata.nombre) || '';
+            L.avisarAsesor('Nuevo aliado inscrito — ' + nom, { Nombre: nom, Correo: (u && u.email) || '', Celular: (perfil && perfil.celular) || '', Comision: '60 %' });
+          }
+        } catch (e) { /* el equipo lo activa en su panel */ }
+      }
+    }
+    try { localStorage.removeItem('lpj_quiere_aliado'); } catch (e) { /* sin almacenamiento */ }
     pintarSaludo();
     var pendiente = null;
     try { pendiente = await L.enviarPendiente(); } catch (e) { pendiente = null; }
