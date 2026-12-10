@@ -220,7 +220,7 @@
         await L.guardarPerfil({ empresa: f.empresa.value.trim(), nit: f.nit.value.trim(), celular: f.celular.value.trim(), nombre: f.nombre.value.trim() });
         perfil = await L.perfil();
         mensaje(f, 'Datos guardados.', true);
-        pintarSaludo();
+        pintarSaludo(); marcarVerificado();
       } catch (e) { mensaje(f, L.error(e)); }
       b.disabled = false;
     });
@@ -254,6 +254,16 @@
     if (t === 'documentos') pintarDocumentos();
     if (t === 'conversaciones') pintarConversaciones();
     if (t === 'datos') llenarDatos();
+  }
+
+  // Insignia de aliado verificado: contrato firmado y vinculación aprobada por el equipo de LPJ.
+  var SELLO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="M10.54 16.2l-3.6-3.6 1.42-1.41 2.18 2.18 5.08-5.09 1.42 1.42z"/></svg>';
+  async function marcarVerificado() {
+    var h = $('hola'); if (!h) return;
+    var viejo = h.querySelector('.verificado'); if (viejo) viejo.remove();
+    if (!esAliado) return;
+    var v = null; try { v = await L.vinculacion(); } catch (e) { v = null; }
+    if (v && v.estado === 'aprobado') h.insertAdjacentHTML('beforeend', '<span class="verificado" title="Aliado verificado por LPJ Consultores">' + SELLO + '</span>');
   }
 
   function pintarSaludo() {
@@ -294,7 +304,7 @@
       }
     }
     try { localStorage.removeItem('lpj_quiere_aliado'); } catch (e) { /* sin almacenamiento */ }
-    pintarSaludo();
+    pintarSaludo(); marcarVerificado();
     var pendiente = null;
     try { pendiente = await L.enviarPendiente(); } catch (e) { pendiente = null; }
     await cargarSolicitudes();
@@ -820,32 +830,34 @@
         '<div class="fila2">' + c('nombre', jur ? 'Representante legal' : 'Nombre completo', 'maxlength="160"') + c('documento', 'Cédula', 'maxlength="20" inputmode="numeric"') + '</div>' +
         '<div class="fila2">' + c('ciudad', 'Ciudad', 'maxlength="80"') + c('direccion', 'Dirección', 'maxlength="200"') + '</div>' +
         '<div class="fila2">' + c('telefono', 'Celular', 'maxlength="20" inputmode="tel"') + c('correo', 'Correo para notificaciones', 'maxlength="160" inputmode="email"') + '</div>' +
-        '<h4>Cuenta para el pago de comisiones</h4>' +
-        '<div class="fila2">' + c('banco', 'Banco', 'maxlength="80"') +
-        '<label>Tipo de cuenta<select name="tipo_cuenta"><option value="">Elija</option><option value="ahorros"' + (v.tipo_cuenta === 'ahorros' ? ' selected' : '') + '>Ahorros</option><option value="corriente"' + (v.tipo_cuenta === 'corriente' ? ' selected' : '') + '>Corriente</option></select></label></div>' +
-        '<div class="fila2">' + c('numero_cuenta', 'Número de cuenta', 'maxlength="30" inputmode="numeric"') + c('titular_cuenta', 'Titular de la cuenta', 'maxlength="200"') + '</div>' +
         '<label>Su cartera actual (opcional)<textarea name="cartera" maxlength="3000" rows="3" placeholder="Si trae clientes, cuéntenos aseguradoras, ramos y número aproximado de pólizas. Si empieza desde cero, déjelo en blanco.">' + E(v.cartera || '') + '</textarea></label>' +
         '<div class="msg" role="alert"></div><button class="btn btn-p" type="submit">Guardar mis datos</button></form></div>';
-      h += '<div class="tarjeta"><h3>2. Sus documentos</h3><p>Cárguelos en PDF o foto. El SARLAFT es el formato de Fasecolda, diligenciado y firmado con huella. ' +
-        '<a href="' + (jur ? SARLAFT_PJ : SARLAFT_PN) + '" target="_blank" rel="noopener">Descargar el formulario SARLAFT (PDF)</a></p><ul class="vinc-docs">' +
+      h += '<div class="tarjeta"><h3>2. Sus documentos</h3><p class="vinc-justo">Cárguelos en PDF o foto. Los tres son obligatorios para firmar el contrato.</p><ul class="vinc-docs">' +
         info.documentos.map(function (d) {
-          return '<li><span>' + (d.cargado ? '✓ ' : '') + E(d.nombre) + '</span><label class="btn btn-s btn-chico">' + (d.cargado ? 'Reemplazar' : 'Cargar') +
+          var nota = d.tipo === 'cert_bancaria' ? '<small class="vinc-nota">Debe venir sin clave. Es la cuenta donde le pagamos sus comisiones, a nombre suyo' + (jur ? ' o de su empresa' : '') + '.</small>' : '';
+          return '<li><span>' + (d.cargado ? '✓ ' : '') + E(d.nombre) + ' <em class="vinc-oblig">Obligatorio</em>' + nota + '</span><label class="btn btn-s btn-chico">' + (d.cargado ? 'Reemplazar' : 'Cargar') +
             '<input type="file" class="oculto" data-tipo="' + E(d.tipo) + '" accept=".pdf,.jpg,.jpeg,.png"></label></li>';
         }).join('') + '</ul><div class="msg" id="msgVincDocs" role="alert"></div></div>';
       var listo = !info.faltan_datos.length && !info.faltan_documentos.length;
       h += '<div class="tarjeta"><h3>3. Firme su contrato</h3>' +
         (listo ? '' : '<p class="aviso-vence">Para firmar falta ' + E(info.faltan_datos.concat(info.faltan_documentos).join(', ')) + '.</p>') +
+        (listo ? '' : '<p class="ayuda vinc-justo">Los espacios resaltados del contrato se llenan solos con los datos que guarde en el paso 1.</p>') +
         '<div class="vinc-contrato">' + info.contrato.map(function (b) {
-          return b.t === 'titulo' ? '<h4 class="vc-tit">' + E(b.x) + '</h4>' : b.t === 'sub' ? '<p class="vc-sub">' + E(b.x) + '</p>' : b.t === 'item' ? '<p class="vc-item">• ' + E(b.x) + '</p>' : '<p>' + E(b.x) + '</p>';
+          var x = E(b.x).replace(/_{4,}/g, '<mark class="vc-blanco">por completar</mark>');
+          return b.t === 'titulo' ? '<h4 class="vc-tit">' + x + '</h4>' : b.t === 'sub' ? '<p class="vc-sub">' + x + '</p>' : b.t === 'item' ? '<p class="vc-item">• ' + x + '</p>' : '<p>' + x + '</p>';
         }).join('') + '</div>' +
-        '<label class="vinc-acepto"><input type="checkbox" id="vincAcepto"' + (listo ? '' : ' disabled') + '> Leí el contrato y acepto firmarlo electrónicamente. Entiendo que la firma con el código que me llega al correo tiene la misma validez que mi firma manuscrita.</label>' +
+        '<label class="vinc-acepto' + (listo ? '' : ' inactivo') + '"><input type="checkbox" id="vincAcepto"' + (listo ? '' : ' disabled') + '> Leí el contrato y acepto firmarlo electrónicamente. Entiendo que la firma con el código que me llega al correo tiene la misma validez que mi firma manuscrita.</label>' +
+        (listo ? '' : '<p class="aviso-vence">Esta casilla se activa cuando complete ' + E(info.faltan_datos.concat(info.faltan_documentos).join(', ')) + '.</p>') +
         '<p><button type="button" class="btn btn-s" id="vincCodigo"' + (listo ? '' : ' disabled') + '>Enviarme el código de firma</button></p>' +
         '<div class="vinc-firma oculto" id="vincFirma"><div class="fila2"><label>Código que le llegó al correo<input type="text" id="vincCod" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><span></span></div>' +
         '<button type="button" class="btn btn-p" id="vincFirmar">Firmar contrato</button></div>' +
         '<div class="msg" id="msgVinc" role="alert"></div></div>';
     }
-    t.innerHTML = h;
+    t.innerHTML = '<div id="vincRuta"></div>' + h + '<div id="vincAseg"></div>';
     if ($('vincPdf')) $('vincPdf').addEventListener('click', function () { L.abrirArchivo(info.contrato_ruta); });
+    rutaEnVinculacion(est);
+    var ta = $('tarjetaAseg');
+    if (ta) { $('vincAseg').appendChild(ta); var h3 = ta.querySelector('h3'); if (h3) h3.textContent = (editable ? '4. ' : '') + 'Aseguradoras con las que trabajo'; pintarAseguradoras(); }
     if (!editable) return;
     var f = $('fVinc');
     f.tipo_persona.addEventListener('change', function () { t.querySelector('.vinc-jur').classList.toggle('oculto', f.tipo_persona.value !== 'juridica'); });
@@ -853,7 +865,7 @@
       ev.preventDefault();
       var m = f.querySelector('.msg'), b = f.querySelector('button[type=submit]');
       var datos = {};
-      ['tipo_persona', 'razon_social', 'nit', 'nombre', 'documento', 'ciudad', 'direccion', 'telefono', 'correo', 'banco', 'tipo_cuenta', 'numero_cuenta', 'titular_cuenta', 'cartera']
+      ['tipo_persona', 'razon_social', 'nit', 'nombre', 'documento', 'ciudad', 'direccion', 'telefono', 'correo', 'cartera']
         .forEach(function (k) { datos[k] = String(f[k].value || '').trim(); });
       if (datos.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.correo)) { m.className = 'msg err'; m.textContent = 'El correo no parece válido.'; return; }
       b.disabled = true;
@@ -958,6 +970,22 @@
         return '<li class="' + (p[2] ? 'hecho' : i === actual ? 'actual' : '') + '"><div><b>' + E(p[0]) + '</b><small>' + E(p[1]) + '</small></div>' +
           (p[2] ? '<span class="ruta-ok">Listo</span>' : i === actual ? '<button type="button" class="btn btn-p btn-chico" data-ruta="' + E(p[4]) + '">' + E(p[3]) + '</button>' : '') + '</li>';
       }).join('') + '</ol></div>';
+  }
+
+  // La misma ruta de arranque se muestra arriba de la vinculación hasta que el aliado la complete.
+  async function rutaEnVinculacion(estV) {
+    var caja = $('vincRuta');
+    if (!caja) return;
+    var r = await Promise.all([L.academiaProgreso().catch(function () { return []; }), L.misOportunidades().catch(function () { return []; })]);
+    var apro = {}; (r[0] || []).forEach(function (p) { if (p.aprobada) apro[p.leccion] = p; });
+    caja.innerHTML = tarjetaRuta(estV, window.LPJ_ACADEMIA || [], apro, r[1] || []);
+    caja.querySelectorAll('[data-ruta]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-ruta'), i = v.indexOf(':'), tipo = v.slice(0, i), arg = v.slice(i + 1);
+        if (tipo === 'ir') { if (arg === 'vinculacion') { var f = $('fVinc'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else pestanaPortal(arg); }
+        else if (tipo === 'est') estudiar(arg); else preguntarChat(arg);
+      });
+    });
   }
 
   async function pintarInicio() {
@@ -1177,6 +1205,8 @@
   }
 
   function llenarDatos() {
+    var ta = $('tarjetaAseg'), dest = $('fClave') && $('fClave').closest('.tarjeta');
+    if (ta && dest && ta.parentNode && ta.parentNode.id === 'vincAseg') { dest.parentNode.insertBefore(ta, dest.nextSibling); var h3 = ta.querySelector('h3'); if (h3) h3.textContent = 'Aseguradoras con las que trabajo'; }
     var f = $('fDatos');
     f.correo.value = usuario.email;
     f.empresa.value = (perfil && perfil.empresa) || '';

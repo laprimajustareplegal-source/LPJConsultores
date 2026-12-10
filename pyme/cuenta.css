@@ -325,3 +325,14 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 .kit-item summary{cursor:pointer;font-weight:600;padding:4px 0}
 .kit-item p{font-size:.9rem;line-height:1.5;margin:6px 0 10px;background:#f5f7fb;border-radius:8px;padding:10px 12px}
 @media (max-width:600px){.ruta-pasos li{flex-direction:column;align-items:flex-start}}
+/* Vinculación: textos justificados, documentos obligatorios y espacios por completar */
+.vinc-justo,.vinc-contrato p{text-align:justify;hyphens:auto}
+.vinc-contrato .vc-tit,.vinc-contrato .vc-sub{text-align:left}
+.vinc-oblig{font-style:normal;font-size:.72rem;font-weight:600;color:#9a3412;background:#fff1e6;border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}
+.vinc-nota{display:block;color:var(--gris-texto);font-size:.78rem;margin-top:3px}
+.vc-blanco{background:#fff4c2;color:#7a5b00;border-radius:4px;padding:0 4px;font-size:.78rem}
+.vinc-acepto.inactivo{opacity:.55}
+/* Aliado verificado */
+.verificado{display:inline-flex;vertical-align:middle;margin-left:8px;width:22px;height:22px}
+.verificado svg{width:22px;height:22px}
+.verif-txt{display:inline-block;font-size:.78rem;color:#1d4ed8;font-weight:600;margin-left:6px;vertical-align:middle}

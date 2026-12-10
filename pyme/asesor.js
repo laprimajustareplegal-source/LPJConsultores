@@ -161,7 +161,7 @@
         if (r.estado !== 'pausado') acc.push(['pausado', 'Pausar']);
         if (r.estado === 'pausado') acc.push([r.firmado_en || r.nota_equipo ? 'aprobado' : 'pendiente', 'Reactivar']);
         return '<tr data-id="' + E(r.usuario_id) + '"><td><b>' + E(r.razon_social || r.nombre || '') + '</b><br><span class="ayuda">' + E([r.correo, r.celular, r.documento ? 'C.C. ' + r.documento : '', r.nit ? 'NIT ' + r.nit : ''].filter(Boolean).join(' · ')) + '</span></td>' +
-          '<td>' + E(NOMBRE_VINC[r.estado] || r.estado) + (r.firmado_en ? '<br><span class="ayuda">Firmó el ' + L.fecha(r.firmado_en) + '</span>' : '') + (r.nota_equipo ? '<br><span class="ayuda">' + E(r.nota_equipo) + '</span>' : '') + '</td>' +
+          '<td>' + E(NOMBRE_VINC[r.estado] || r.estado) + (r.estado === 'aprobado' ? ' <span class="verif-txt" title="Aliado verificado">✔ Verificado</span>' : '') + (r.firmado_en ? '<br><span class="ayuda">Firmó el ' + L.fecha(r.firmado_en) + '</span>' : '') + (r.nota_equipo ? '<br><span class="ayuda">' + E(r.nota_equipo) + '</span>' : '') + '</td>' +
           '<td>' + (docs || '<span class="ayuda">Sin documentos</span>') + '</td>' +
           '<td>' + acc.map(function (a) { return '<button type="button" class="btn btn-s btn-chico" data-estado="' + a[0] + '">' + a[1] + '</button>'; }).join(' ') + '</td></tr>';
       }).join('') + '</tbody></table></div><div class="msg" id="msgVinc"></div>';
