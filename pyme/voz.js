@@ -1,4 +1,4 @@
-/* Voz en el chat del asesor IA: dictado con el micrófono y "modo voz" (conversación hablada, como en los asistentes de IA).
+/* Voz en el chat de Justa: dictado con el micrófono y "modo voz" (conversación hablada, como en los asistentes de IA).
    Usa el reconocimiento y la síntesis de voz del navegador (Chrome, Edge y Safari). Si el navegador no los tiene, no aparece. */
 (function () {
   'use strict';
@@ -36,7 +36,7 @@
 
   // ---------- Modo voz: escucha, envía, lee la respuesta en voz alta y vuelve a escuchar ----------
   var capa = document.createElement('div'); capa.className = 'voz-capa'; capa.hidden = true;
-  capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', 'Conversación por voz con el asesor IA');
+  capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-label', 'Conversación por voz con Justa');
   capa.innerHTML = '<div class="voz-orbe" aria-hidden="true"><span></span></div><p class="voz-estado" aria-live="polite">Escuchando…</p><p class="voz-texto"></p>' +
     '<div class="voz-acciones"><button type="button" class="voz-pausa">Pausar</button><button type="button" class="voz-salir">Terminar</button></div>' +
     '<p class="voz-nota">Hable con naturalidad. Las respuestas también quedan escritas en el chat.</p>';

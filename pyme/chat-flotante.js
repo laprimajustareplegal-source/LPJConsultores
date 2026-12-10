@@ -7,11 +7,11 @@
   var esEquipo = /asesor\.html/.test(location.pathname);
   if (!window.LPJ_SALUDO) {
     window.LPJ_SALUDO = esEquipo
-      ? 'Soy el asesor IA de LPJ Consultores. Pregúnteme por procesos y documentos de cada aseguradora, coberturas o cómo responderle a un cliente.'
-      : 'Soy su asesor de seguros con IA. Pregúnteme por sus pólizas, vencimientos y pagos, o pídame cotizar o mejorar un seguro.';
+      ? 'Soy Justa de LPJ Consultores. Pregúnteme por procesos y documentos de cada aseguradora, coberturas o cómo responderle a un cliente.'
+      : 'Soy Justa, su asesora de seguros con IA. Pregúnteme por sus pólizas, vencimientos y pagos, o pídame cotizar o mejorar un seguro.';
   }
 
-  window.LPJ_SALUDO_ALIADO = window.LPJ_SALUDO_ALIADO || 'Soy su asesor IA de aliado. Le ayudo a cotizar para sus clientes, a resolver dudas técnicas y a estudiar en la Academia LPJ.';
+  window.LPJ_SALUDO_ALIADO = window.LPJ_SALUDO_ALIADO || 'Soy Justa, su asesora IA de aliado. Le ayudo a cotizar para sus clientes, a resolver dudas técnicas y a estudiar en la Academia LPJ.';
 
   function montar() {
     if (document.getElementById('pcMensajes')) return;   // la página ya tiene el chat
@@ -20,9 +20,9 @@
     caja.className = 'cf';
     caja.innerHTML =
       '<button type="button" class="cf-boton" id="cfBoton" aria-expanded="false" aria-controls="cfPanel">' +
-        '<span class="cf-punto" aria-hidden="true"></span>Asesor IA</button>' +
-      '<div class="cf-panel pyme-chat" id="cfPanel" role="dialog" aria-label="Asesor IA LPJ" hidden>' +
-        '<div class="pc-head"><div class="pc-avatar">LPJ</div><div class="pc-head-txt"><strong>Asesor IA LPJ</strong><span>En línea</span></div>' +
+        '<span class="cf-punto" aria-hidden="true"></span>Hablar con Justa</button>' +
+      '<div class="cf-panel pyme-chat" id="cfPanel" role="dialog" aria-label="Justa, asesora IA de LPJ" hidden>' +
+        '<div class="pc-head"><div class="pc-avatar">LPJ</div><div class="pc-head-txt"><strong>Justa</strong><span>Asesora IA de LPJ, en línea</span></div>' +
         '<div class="pc-head-acc"><a class="pc-cuenta" id="pcCuenta" href="mi-cuenta.html" style="display:none">Ingresar</a>' +
         '<button type="button" class="pc-reiniciar" id="pcReiniciar">Reiniciar</button>' +
         '<button type="button" class="cf-cerrar" id="cfCerrar" aria-label="Cerrar chat">×</button></div></div>' +

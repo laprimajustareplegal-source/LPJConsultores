@@ -48,7 +48,7 @@
       </div>
       <label>Correo<input type="email" name="correo" autocomplete="email" maxlength="120"></label>
       <label>Contraseña (mínimo 8 caracteres)<input type="password" name="clave" autocomplete="new-password"></label>
-      <label class="check"><input type="checkbox" name="autoriza"> <span>Autorizo a LPJ Consultores (NIT 901.585.790-9) a tratar mis datos para cotizar y contactarme, según la Ley 1581 de 2012 y la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a>.</span></label>
+      <label class="check"><input type="checkbox" name="autoriza"> <span>Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a> de LPJ Consultores.</span></label>
       <div class="msg" role="alert"></div>
       <button class="btn btn-p" type="submit">Crear cuenta</button>
     </form>
@@ -91,7 +91,7 @@
     </div>
     <nav class="tabs">
       <button type="button" data-t="inicio" class="oculto" id="tabInicio">Inicio</button>
-      <button type="button" data-t="asesor" class="oculto" id="tabAsesor">Asesor IA</button>
+      <button type="button" data-t="asesor" class="oculto" id="tabAsesor">Justa, asesora IA</button>
       <button type="button" data-t="vinculacion" class="oculto" id="tabVinculacion">Vinculación</button>
       <button type="button" data-t="academia" class="oculto" id="tabAcademia">Academia</button>
       <button type="button" class="act" data-t="solicitudes">Solicitudes</button>
@@ -158,9 +158,9 @@
 <script src="pyme/lib/supabase-2.119.0.js"></script>
 <script src="pyme/academia-catalogo.js?v=1"></script>
 <script src="pyme/datos.js?v=20261210a"></script>
-<script src="pyme/mi-cuenta.js?v=20261210c"></script>
-<script src="pyme/chat-flotante.js?v=20261207a"></script>
-<script src="pyme/chat-pyme.js?v=20261209a"></script>
+<script src="pyme/mi-cuenta.js?v=20261210d"></script>
+<script src="pyme/chat-flotante.js?v=20261210d"></script>
+<script src="pyme/chat-pyme.js?v=20261210d"></script>
 <script>
 (function () {
   // Entrada de aliados: mi-cuenta.html?aliado=1 (misma cuenta; el asesor la activa como aliado)
@@ -168,6 +168,7 @@
   document.title = 'Portal de aliados — LPJ Consultores';
   var h = document.getElementById('ingresoTitulo'), p = document.getElementById('ingresoTexto');
   if (h) h.textContent = 'Portal de aliados';
+  if (p) { p.style.textAlign = 'justify'; p.style.hyphens = 'auto'; }
   if (p) p.textContent = 'Cotice para sus clientes, siga cada negocio y vea sus comisiones por póliza. Si es nuevo, cree su cuenta y complete en línea su vinculación, con datos, documentos y firma del contrato.';
 })();
 </script>

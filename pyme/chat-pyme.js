@@ -153,7 +153,7 @@
   var botPendientes = 0, reintento = null;
   var abiertas = [], huellaCuenta = '';      // solicitudes en curso del cliente (se cargan en segundo plano)
   var esAliado = false;   // los aliados cotizan para sus clientes
-  var adjuntosChat = [];  // archivos que la persona cargó con el clip: se envían con la solicitud que registre el asesor IA
+  var adjuntosChat = [];  // archivos que la persona cargó con el clip: se envían con la solicitud que registre Justa
 
   function $(id) { return document.getElementById(id); }
 
@@ -194,7 +194,7 @@
     try { perfil = await LPJ.perfil(); } catch (e) { /* se conserva lo que había */ }
     try { esAliado = await LPJ.esAliado(); } catch (e) { esAliado = false; }
     try { await LPJ.enviarPendiente(); } catch (e) { /* no bloquea */ }
-    // Pólizas y pagos del cliente en LPJ (copia de LevelUp): solo los suyos, para que el asesor IA le responda con su información.
+    // Pólizas y pagos del cliente en LPJ (copia de LevelUp): solo los suyos, para que Justa le responda con su información.
     misDatosLpj = null;
     try {
       if (!(await LPJ.esAsesor())) {
@@ -272,7 +272,7 @@
 
   function menuInicio() {
     if (esAliado) {
-      // Aliados: atajos de su trabajo diario; cada uno se envía al asesor IA como pregunta.
+      // Aliados: atajos de su trabajo diario; cada uno se envía a Justa como pregunta.
       var ALI = [
         ['Valor estimado para un cliente', 'Quiero un valor estimado para un cliente. Pregúntame lo que necesites del riesgo.'],
         ['Cotización formal', 'Quiero pedir una cotización formal para un cliente. Dime qué documentos y datos necesitas.'],
@@ -301,7 +301,7 @@
     });
   }
 
-  // Seguros para personas: cada uno abre la conversación con el asesor IA, que pide los datos y envía la solicitud.
+  // Seguros para personas: cada uno abre la conversación con Justa, que pide los datos y envía la solicitud.
   var PERSONAS = [
     ['Carro o moto', 'Quiero cotizar el seguro de mi carro o moto.'],
     ['Hogar', 'Quiero cotizar un seguro de hogar.'],
@@ -608,7 +608,7 @@
     var f = document.createElement('form');
     f.className = 'pc-form';
     f.noValidate = true;
-    var autoriza = '<label class="pc-check"><input type="checkbox" name="autoriza"> Autorizo a LPJ Consultores (NIT 901.585.790-9) a tratar mis datos para cotizar y contactarme, según la Ley 1581 de 2012.</label>';
+    var autoriza = '<label class="pc-check"><input type="checkbox" name="autoriza"> Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a> de LPJ Consultores.</label>';
     var html = '';
     if (modo === 'sesion' && esAliado) {
       html = '<p class="pc-form-titulo">Cuenta de aliado (' + LPJ.escapar(usuario.email) + '). Escriba los datos de su cliente.</p>' +
@@ -852,7 +852,7 @@
     function pasoCorreo() {
       f.innerHTML = '<p class="pc-form-titulo">Ingrese o cree su cuenta</p>' +
         campo('Correo', 'correo', 'email', { auto: 'email', ancho: true }) +
-        '<label class="pc-check"><input type="checkbox" name="autoriza"> <span>Autorizo a LPJ Consultores (NIT 901.585.790-9) a tratar mis datos según la Ley 1581 de 2012 y la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a>.</span></label>' +
+        '<label class="pc-check"><input type="checkbox" name="autoriza"> <span>Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a> de LPJ Consultores.</span></label>' +
         '<div class="pc-error" role="alert"></div><button type="submit" class="pc-chip principal">Enviarme el código</button>';
       if (correo) f.elements.correo.value = correo;
       setTimeout(function () { f.elements.correo.focus(); }, 30);

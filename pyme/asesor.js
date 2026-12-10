@@ -231,7 +231,7 @@
     var tabla = function (cab, filas) { return '<div class="tabla-scroll"><table class="tabla"><thead><tr>' + cab.map(function (c, i) { return '<th' + (i ? ' class="num"' : '') + '>' + E(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + filas.join('') + '</tbody></table></div>'; };
     z.innerHTML = '<div class="tarjeta"><div class="resumen-cartera">' +
       '<div><span>Visitantes (sesiones)</span><strong>' + num(m.sesiones) + '</strong></div>' +
-      '<div><span>Conversaron con el asesor IA</span><strong>' + num(m.chats) + ' <small>(' + pct(m.chats, m.sesiones) + ')</small></strong></div>' +
+      '<div><span>Conversaron con Justa</span><strong>' + num(m.chats) + ' <small>(' + pct(m.chats, m.sesiones) + ')</small></strong></div>' +
       '<div><span>Solicitudes radicadas</span><strong>' + num(m.solicitudes) + ' <small>(' + pct(m.solicitudes, m.chats) + ' de los chats)</small></strong></div>' +
       '<div><span>Aliados inscritos</span><strong>' + num(m.inscripciones) + '</strong></div>' +
       '<div><span>Clic en WhatsApp, llamar o agendar</span><strong>' + num(m.contactos) + '</strong></div>' +
@@ -310,7 +310,7 @@
   }
   enlazarComisionesRamo();
 
-  // ---------- Preguntas para enseñarle al asesor IA ----------
+  // ---------- Preguntas para enseñarle a Justa ----------
   var PUBLICOS = '<option value="todos">Todos (clientes, aliados y equipo)</option><option value="aliado">Solo aliados</option><option value="cliente">Solo clientes</option><option value="equipo">Solo equipo (interno)</option>';
   async function verPreguntas() { vista('vPreguntas'); await pintarPreguntas(); }
   async function pintarPreguntas() {
@@ -335,7 +335,7 @@
         '<label>Respuesta<textarea name="respuesta" rows="4" maxlength="4000" placeholder="Pasos, documentos, plazos, canal o a quién acudir">' + E(p.respuesta_propuesta || '') + '</textarea></label>' +
         '<label>Quién la puede ver<select name="publico">' + PUBLICOS + '</select></label>' +
         '<div class="acciones"><button class="btn btn-s" type="submit">Guardar y enseñar</button> <button class="btn btn-t" type="button" data-descartar="' + p.id + '">Descartar</button></div><div class="msg"></div></form></div>';
-    }).join('') : '<div class="vacio">No hay preguntas pendientes. El asesor IA está al día.</div>');
+    }).join('') : '<div class="vacio">No hay preguntas pendientes. Justa está al día.</div>');
     $('filtroArea').addEventListener('change', function (ev) { window.__filtroArea = ev.target.value; pintarPreguntas(); });
     t.querySelectorAll('.f-resp').forEach(function (f) {
       f.addEventListener('submit', async function (ev) {

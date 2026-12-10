@@ -287,7 +287,7 @@
             var nom = (perfil && perfil.nombre) || (u && u.user_metadata && u.user_metadata.nombre) || '';
             try { await L.avisarAsesor('Nuevo aliado inscrito — ' + nom, { Nombre: nom, Correo: (u && u.email) || '', Celular: (perfil && perfil.celular) || '', Comision: '60 %' }); } catch (e) { /* el aviso no frena */ }
             try { localStorage.removeItem('lpj_quiere_aliado'); } catch (e) { /* sin almacenamiento */ }
-            // Se recarga una vez para que el portal y el asesor IA arranquen ya como aliado.
+            // Se recarga una vez para que el portal y Justa arranquen ya como aliado.
             location.replace(location.pathname + '#t=inicio'); location.reload(); return;
           }
         } catch (e) { /* el equipo lo activa en su panel */ }
@@ -716,7 +716,7 @@
         '<div class="' + (pendientes.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pendientes.length + '</strong></div>' +
         '<div><span>Cierre (emitidos / cerrados)</span><strong>' + (cerradas ? Math.round(100 * ganadas / cerradas) + ' %' : '—') + '</strong></div></div>' +
         '<div class="acciones"><button class="btn btn-p" type="button" id="nuevaOpo">Nuevo negocio</button> <a class="btn btn-s" href="./#cotizar">Pedir cotización</a></div>' +
-        '<p class="ayuda">Las cotizaciones que pida por aquí o por el asesor IA entran solas en "Cotizando". Ponga siempre fecha de seguimiento: se la recordamos.</p></div>' +
+        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando". Ponga siempre fecha de seguimiento: se la recordamos.</p></div>' +
       '<div id="zonaFormOpo"></div>' +
       (pendientes.length ? '<div class="tarjeta"><h3>Para hacer hoy</h3><div class="opos-lista">' + pendientes.map(tarjeta).join('') + '</div></div>' : '') +
       '<div class="tablero-opos">' + ETAPAS.map(function (e) {
@@ -757,7 +757,7 @@
   }
 
   // ---------- Asesor IA: abrir el chat con una pregunta ----------
-  // Para el aliado el asesor IA vive dentro de su portal (pestaña Asesor IA), no en la burbuja flotante.
+  // Para el aliado Justa vive dentro de su portal (pestaña Asesor IA), no en la burbuja flotante.
   function chatEnPortal() {
     var panel = $('cfPanel'), dest = $('asesorEmbebido');
     if (!panel || !dest || panel.parentNode === dest) return;
@@ -945,8 +945,8 @@
     var sig1 = n1 && n1.lecciones.filter(function (l) { return !apro[l[0]]; })[0];
     var pasos = [
       ['Firmar su contrato', 'Datos, documentos y firma en línea. Sin el contrato no se pueden pedir cotizaciones formales.', estV === 'firmado' || estV === 'aprobado', 'Completar mi vinculación', 'ir:vinculacion'],
-      ['Aprobar el nivel 1 de la Academia', n1 ? 'Nivel 1, ' + n1.nombre + '. El asesor IA le enseña cada lección y la aprueba con un quiz.' : 'Las primeras lecciones con el asesor IA.', nivel1, 'Estudiar ahora', sig1 ? 'est:' + sig1[0] : 'ir:academia'],
-      ['Registrar su primer cliente', 'Cuéntele al asesor IA de un conocido que necesite un seguro y queda en sus negocios con seguimiento.', ops.length > 0, 'Registrar un cliente', 'chat:Quiero registrar mi primer cliente en mis negocios.'],
+      ['Aprobar el nivel 1 de la Academia', n1 ? 'Nivel 1, ' + n1.nombre + '. Justa le enseña cada lección y la aprueba con un quiz.' : 'Las primeras lecciones con Justa.', nivel1, 'Estudiar ahora', sig1 ? 'est:' + sig1[0] : 'ir:academia'],
+      ['Registrar su primer cliente', 'Cuéntele a Justa de un conocido que necesite un seguro y queda en sus negocios con seguimiento.', ops.length > 0, 'Registrar un cliente', 'chat:Quiero registrar mi primer cliente en mis negocios.'],
       ['Pedir su primera cotización', 'Con los datos del cliente, el equipo de LPJ cotiza con varias aseguradoras.', ops.some(function (o) { return o.solicitud_ref || ['cotizando', 'propuesta', 'negociacion', 'ganada'].indexOf(o.etapa) > -1; }), 'Pedir una cotización', 'chat:Quiero pedir una cotización formal para un cliente.']
     ];
     var hechos = pasos.filter(function (p) { return p[2]; }).length;
@@ -1004,7 +1004,7 @@
           '<div><span>Academia</span><strong>' + pctAc + ' %</strong><small>' + aprob + ' de ' + total + ' lecciones</small></div>' +
         '</div></div>' +
       '<div class="ini-grid">' +
-        '<div class="tarjeta"><h3>Hacer ahora con el asesor IA</h3><div class="ini-acciones">' +
+        '<div class="tarjeta"><h3>Hacer ahora con Justa</h3><div class="ini-acciones">' +
           acciones.map(function (a, i) { return '<button type="button" class="ini-accion" data-preg="' + i + '">' + E(a[0]) + '</button>'; }).join('') + '</div></div>' +
         '<div class="tarjeta"><h3>Su día</h3>' +
           (pend.length ? '<ul class="ini-lista">' + pend.slice(0, 6).map(function (o) { return '<li><b>' + E(o.cliente) + '</b><span>' + E([o.ramo, nombreEtapa[o.etapa]].filter(Boolean).join(' · ')) + (o.proximo_seguimiento < hoy ? ' · atrasado' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="nada">No tiene seguimientos pendientes hoy.</p>') +
@@ -1046,7 +1046,7 @@
       return '<div class="insignia' + (ok ? ' ganada' : '') + '"><span>' + n.nivel + '</span><b>' + E(n.insignia) + '</b><small>' + (ok ? 'Obtenida' : 'Pendiente') + '</small></div>';
     }).join('');
     t.innerHTML =
-      '<div class="tarjeta acad-cab"><div><h3>Academia LPJ</h3><p class="ayuda">Una ruta de cinco niveles para volverse asesor profesional de seguros. Sigue los cinco temas de la certificación de idoneidad (contrato de seguro, ramos, riesgos, SARLAFT y consumidor financiero) y suma lo que hace vender, como diagnóstico, propuestas, objeciones y negociación con aseguradoras. Cada lección se estudia con el asesor IA y se aprueba con un quiz de 80 o más.</p></div>' +
+      '<div class="tarjeta acad-cab"><div><h3>Academia LPJ</h3><p class="ayuda">Una ruta de cinco niveles para volverse asesor profesional de seguros. Sigue los cinco temas de la certificación de idoneidad (contrato de seguro, ramos, riesgos, SARLAFT y consumidor financiero) y suma lo que hace vender, como diagnóstico, propuestas, objeciones y negociación con aseguradoras. Cada lección se estudia con Justa y se aprueba con un quiz de 80 o más.</p></div>' +
         '<div class="acad-avance"><strong>' + (total ? Math.round(100 * aprob / total) : 0) + ' %</strong><span>' + aprob + ' de ' + total + ' lecciones aprobadas</span><div class="barra-nivel"><span style="width:' + Math.max(3, total ? 100 * aprob / total : 0) + '%"></span></div></div></div>' +
       '<div class="insignias">' + insignias + '</div>' +
       cat.map(function (n) {
@@ -1059,7 +1059,7 @@
               '<div class="acad-btns"><button type="button" class="btn btn-t" data-estudiar="' + E(l[0]) + '">Estudiar</button><button type="button" class="btn btn-s" data-quiz="' + E(l[0]) + '">' + (/simulacro/.test(l[0]) ? 'Simulacro' : 'Quiz') + '</button></div></li>';
           }).join('') + '</ul></div>';
       }).join('') +
-      '<div class="tarjeta"><h3>Certificación de idoneidad</h3><p class="ayuda">Al terminar el nivel 4 está preparado para el examen de idoneidad que exige la Superintendencia Financiera a quienes intermedian seguros. Pregúntele al asesor IA por los requisitos y organismos certificadores, o pídale un simulacro completo del examen.</p>' +
+      '<div class="tarjeta"><h3>Certificación de idoneidad</h3><p class="ayuda">Al terminar el nivel 4 está preparado para el examen de idoneidad que exige la Superintendencia Financiera a quienes intermedian seguros. Pregúntele a Justa por los requisitos y organismos certificadores, o pídale un simulacro completo del examen.</p>' +
         '<button type="button" class="btn btn-s" id="btnIdon">Preguntar por la certificación</button></div>';
     t.querySelectorAll('[data-estudiar]').forEach(function (b) { b.addEventListener('click', function () { estudiar(b.getAttribute('data-estudiar')); }); });
     t.querySelectorAll('[data-quiz]').forEach(function (b) { b.addEventListener('click', function () { quiz(b.getAttribute('data-quiz')); }); });
@@ -1107,14 +1107,14 @@
       rojo_sin_documentos: 'Su emisión va por debajo del 5 %: sus cotizaciones formales necesitan los documentos del cliente (SARLAFT firmado, RUT o cédula y póliza actual).',
       resultados_pendientes: 'Tiene ' + (ctl && ctl.vencidas_sin_resultado) + ' cotizaciones de más de 30 días sin resultado. Actualícelas en Mis negocios (emitió, perdió o sigue) para volver a pedir cotizaciones formales.' };
     var mot = ctl ? (ctl.motivos || []).filter(function (x) { return MOT[x]; }) : [];
-    var avisoCtl = mot.length && !ctl.excepcion_hasta ? '<div class="tarjeta aviso-control"><h3>Sus cotizaciones formales están en pausa</h3><ul>' + mot.map(function (x) { return '<li>' + E(MOT[x]) + '</li>'; }).join('') + '</ul><p class="ayuda">Los valores estimados del asesor IA siguen ilimitados. Las solicitudes de quienes emiten se atienden primero.</p></div>' : '';
+    var avisoCtl = mot.length && !ctl.excepcion_hasta ? '<div class="tarjeta aviso-control"><h3>Sus cotizaciones formales están en pausa</h3><ul>' + mot.map(function (x) { return '<li>' + E(MOT[x]) + '</li>'; }).join('') + '</ul><p class="ayuda">Los valores estimados de Justa siguen ilimitados. Las solicitudes de quienes emiten se atienden primero.</p></div>' : '';
     t.innerHTML = avisoCtl + nivelHtml + velHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
       '<div class="resumen-cartera">' +
         '<div><span>Cotizaciones pedidas</span><strong>' + c.cotizaciones_total + '</strong></div>' +
         '<div><span>Pólizas emitidas</span><strong>' + c.emisiones_total + '</strong></div>' +
         '<div class="' + (c.estado === 'rojo' ? 'alerta' : '') + '"><span>Emisión sobre cotización (meta 10 %)</span><strong>' + tasa + '</strong></div>' +
         '<div><span>Cotizaciones formales disponibles</span><strong>' + c.disponibles + '</strong></div>' +
-      '</div><p class="ayuda">' + cupoTxt + ' Los valores estimados que le da el asesor IA son ilimitados y no gastan cupo. Para empresas y negocios grandes, la cotización formal se pide con los documentos del cliente (SARLAFT firmado, RUT o cámara de comercio y póliza actual): son los mismos que se necesitan para emitir. Las cotizaciones formales vencen a los 30 días; reporte el resultado en Mis negocios. Quienes emiten se atienden primero.</p></div>' +
+      '</div><p class="ayuda">' + cupoTxt + ' Los valores estimados que le da Justa son ilimitados y no gastan cupo. Para empresas y negocios grandes, la cotización formal se pide con los documentos del cliente (SARLAFT firmado, RUT o cámara de comercio y póliza actual): son los mismos que se necesitan para emitir. Las cotizaciones formales vencen a los 30 días; reporte el resultado en Mis negocios. Quienes emiten se atienden primero.</p></div>' +
       '<div class="tarjeta"><h3>Por ramo (últimos 6 meses)</h3>' +
       (ramos.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Ramo</th><th class="num">Cotizadas</th><th class="num">Emitidas</th><th class="num">Prima emitida</th><th>Emisión</th><th>Estado</th></tr></thead><tbody>' +
         ramos.map(function (x) {
@@ -1124,7 +1124,7 @@
             '<td><span class="badge ' + (color[x.semaforo] || '') + '">' + (texto[x.semaforo] || E(x.semaforo)) + '</span></td></tr>';
         }).join('') + '</tbody></table></div>'
         : '<div class="vacio">Cuando pida su primera cotización, aquí verá cuánto cotiza y cuánto emite en cada ramo.</div>') +
-      '<p class="ayuda">La meta es emitir al menos 1 de cada 10 cotizaciones en cada ramo. Cotice con el negocio claro: datos completos, fecha de vencimiento y la intención real del cliente. Presente siempre la cotización en una llamada y haga seguimiento a las 48 horas. Si quiere practicar el cierre, pídaselo al asesor IA.</p></div>';
+      '<p class="ayuda">La meta es emitir al menos 1 de cada 10 cotizaciones en cada ramo. Cotice con el negocio claro: datos completos, fecha de vencimiento y la intención real del cliente. Presente siempre la cotización en una llamada y haga seguimiento a las 48 horas. Si quiere practicar el cierre, pídaselo a Justa.</p></div>';
   }
 
   // ---------- Comisiones (aliados) ----------

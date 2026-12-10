@@ -50,7 +50,7 @@
     <div class="contadores" id="resumenCifras"></div>
     <div class="tarjeta" id="tHistorico">
       <h3>Lectura del correo histórico (12 meses)</h3>
-      <p class="ayuda">El asesor IA lee el correo de los últimos 12 meses de Claudia y Jaleidis (solo lectura) y guarda tasas, cotizaciones, respuestas de aseguradoras, condicionados y siniestros, sin datos de clientes ni comisiones. Avanza solo cada noche; con el botón procesa un lote más ahora (unos 4 minutos).</p>
+      <p class="ayuda">Justa lee el correo de los últimos 12 meses de Claudia y Jaleidis (solo lectura) y guarda tasas, cotizaciones, respuestas de aseguradoras, condicionados y siniestros, sin datos de clientes ni comisiones. Avanza solo cada noche; con el botón procesa un lote más ahora (unos 4 minutos).</p>
       <div id="historicoEstado" class="ayuda">—</div>
       <div class="acciones"><button class="btn btn-s" type="button" id="btnHistorico">Procesar un lote</button></div>
       <div class="msg" id="historicoMsg"></div>
@@ -87,7 +87,7 @@
     <div id="listaAliados"></div>
     <div class="tarjeta" id="tComGen">
       <h3>Comisión genérica por ramo (la que ve quien quiere ser aliado)</h3>
-      <p class="ayuda">El asesor IA de la página usa esta tabla para decirle a un interesado cuánto ganaría como aliado: le muestra el 60 % de este porcentaje. No son las comisiones reales de cada aseguradora. Deje vacío el porcentaje si no quiere que el chat dé cifra en ese ramo.</p>
+      <p class="ayuda">Justa de la página usa esta tabla para decirle a un interesado cuánto ganaría como aliado: le muestra el 60 % de este porcentaje. No son las comisiones reales de cada aseguradora. Deje vacío el porcentaje si no quiere que el chat dé cifra en ese ramo.</p>
       <div id="listaComGen"></div>
       <form class="form" id="fNuevaComGen" novalidate>
         <div class="fila2"><label>Ramo nuevo<input type="text" name="ramo" maxlength="80"></label><label>% genérico de la agencia<input type="text" name="pct" inputmode="decimal" maxlength="6"></label></div>
@@ -100,7 +100,7 @@
   <section class="oculto" id="vFormularios">
     <div class="tarjeta">
       <h3>Formularios para descargar</h3>
-      <p class="ayuda">Los formularios que suba aquí (en blanco, sin datos de clientes) o los enlaces que agregue quedan publicados en laprimajusta.co/formularios.html y el asesor IA se los envía a clientes y aliados cuando los necesitan para cotizar o emitir. PDF, Word o Excel, hasta 15 MB.</p>
+      <p class="ayuda">Los formularios que suba aquí (en blanco, sin datos de clientes) o los enlaces que agregue quedan publicados en laprimajusta.co/formularios.html y Justa se los envía a clientes y aliados cuando los necesitan para cotizar o emitir. PDF, Word o Excel, hasta 15 MB.</p>
       <form class="form" id="fNuevoFormulario" novalidate>
         <div class="fila2"><label>Nombre del formulario<input type="text" name="nombre" maxlength="160" placeholder="Ej. SARLAFT persona jurídica"></label><label>Aseguradora<input type="text" name="aseguradora" maxlength="80" placeholder="Ej. AXA Colpatria, o Todas"></label></div>
         <div class="fila2"><label>Ramo o producto<input type="text" name="ramo" maxlength="120" placeholder="Ej. Vida grupo, PYME, Todos"></label><label>Para qué sirve<input type="text" name="para" maxlength="400" placeholder="Ej. Obligatorio para emitir; firma y huella"></label></div>
@@ -122,18 +122,18 @@
   </section>
   <section class="oculto" id="vMetricas">
     <div class="tarjeta"><h3>Así le va a laprimajusta.co</h3>
-      <p class="ayuda">Visitas, conversaciones con el asesor IA, solicitudes e inscripciones de aliados, y de dónde llega la gente (Google, LinkedIn, campañas). Sin datos personales.</p>
+      <p class="ayuda">Visitas, conversaciones con Justa, solicitudes e inscripciones de aliados, y de dónde llega la gente (Google, LinkedIn, campañas). Sin datos personales.</p>
       <label>Periodo<select id="diasMetricas"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
     </div>
     <div id="cuerpoMetricas"></div>
   </section>
   <section class="oculto" id="vPreguntas">
     <div class="tarjeta">
-      <h3>Enséñele al asesor IA</h3>
-      <p class="ayuda">Estas son preguntas del día a día que el asesor IA no supo responder con seguridad (de clientes, aliados, el equipo o los correos). Al responderlas, el asesor IA las aprende y deja de preguntárselas a ustedes. Responda en general, sin datos de clientes, y diga dónde se consigue lo que piden (aseguradora, portal, plazos, documentos).</p>
+      <h3>Enséñele a Justa</h3>
+      <p class="ayuda">Estas son preguntas del día a día que Justa no supo responder con seguridad (de clientes, aliados, el equipo o los correos). Al responderlas, Justa las aprende y deja de preguntárselas a ustedes. Responda en general, sin datos de clientes, y diga dónde se consigue lo que piden (aseguradora, portal, plazos, documentos).</p>
     </div>
     <div id="listaPreguntas"></div>
-    <div class="tarjeta"><h3>Respuestas sacadas de los correos, por revisar</h3><p class="ayuda">El asesor IA las encontró en los correos del equipo, pero dependen de un caso puntual. Apruebe las que sirvan para todos (puede editarlas) y borre las demás.</p><div id="listaFaqRevisar"></div></div>
+    <div class="tarjeta"><h3>Respuestas sacadas de los correos, por revisar</h3><p class="ayuda">Justa las encontró en los correos del equipo, pero dependen de un caso puntual. Apruebe las que sirvan para todos (puede editarlas) y borre las demás.</p><div id="listaFaqRevisar"></div></div>
   </section>
   <section class="oculto" id="vPanel">
     <div class="contadores" id="contadores"></div>
@@ -151,8 +151,8 @@
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
 <script src="pyme/datos.js?v=20261210a"></script>
-<script src="pyme/asesor.js?v=20261209c"></script>
-<script src="pyme/chat-flotante.js?v=20261207a"></script>
-<script src="pyme/chat-pyme.js?v=20261209a"></script>
+<script src="pyme/asesor.js?v=20261210d"></script>
+<script src="pyme/chat-flotante.js?v=20261210d"></script>
+<script src="pyme/chat-pyme.js?v=20261210d"></script>
 </body>
 </html>
