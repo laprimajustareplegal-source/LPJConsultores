@@ -412,6 +412,13 @@
     vinculacionesEquipo: async function () { exigir(); return revisar(await sb.rpc('vinculaciones_equipo')); },
     revisarVinculacion: async function (usuarioId, estado, nota) { exigir(); return revisar(await sb.rpc('revisar_vinculacion', { p_usuario: usuarioId, p_estado: estado, p_nota: nota || null })); },
     nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
+    miAcademiaOmitida: async function () { exigir(); return !!revisar(await sb.rpc('mi_academia_omitida')); },
+    marcarAcademia: async function (omitir) { exigir(); return revisar(await sb.rpc('marcar_academia', { p_omitir: !!omitir })); },
+    academiaEquipo: async function () { exigir(); return revisar(await sb.from('academia_progreso').select('usuario_id,leccion,mejor,aprobada,intentos,actualizado')); },
+    noticiasAliados: async function (n) { exigir(); var q = sb.from('noticias_aliados').select('id,titulo,cuerpo,aseguradora,tipo,enlace,vence,publicada,creado').order('creado', { ascending: false }); if (n) q = q.limit(n); return revisar(await q); },
+    guardarNoticia: async function (x) { exigir(); var d = { titulo: x.titulo, cuerpo: x.cuerpo, aseguradora: x.aseguradora || null, tipo: x.tipo || 'producto', enlace: x.enlace || null, vence: x.vence || null, publicada: x.publicada !== false };
+      return revisar(x.id ? await sb.from('noticias_aliados').update(d).eq('id', x.id).select().single() : await sb.from('noticias_aliados').insert(d).select().single()); },
+    borrarNoticia: async function (id) { exigir(); revisar(await sb.from('noticias_aliados').delete().eq('id', id)); },
     academiaProgreso: async function () { exigir(); return revisar(await sb.from('academia_progreso').select('leccion,mejor,aprobada,intentos,nota,actualizado')); },
     metricasWeb: async function (dias) { exigir(); return revisar(await sb.rpc('metricas_web', { p_dias: dias || 30 })); },
     controlCotizacion: async function (cliente, ramo, conDocumentos, usuarioId) { exigir(); return revisar(await sb.rpc('control_cotizacion_formal', { p_cliente: cliente || null, p_ramo: ramo || null, p_con_documentos: !!conDocumentos, p_usuario: usuarioId || null })); },

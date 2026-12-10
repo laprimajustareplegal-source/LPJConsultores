@@ -141,8 +141,99 @@
     vista('vAliados');
     pintarComGen();
     pintarVinculaciones();
+    pintarAcadEquipo();
+    pintarNoticiasEquipo();
     await pintarAliados();
   }
+
+
+  // ---------- Academia: avance de cada aliado (quiz hechos, % y quién eligió no hacerla) ----------
+  async function pintarAcadEquipo() {
+    var cont = $('listaAcadEquipo'); if (!cont) return;
+    cont.innerHTML = '<p class="nada">Cargando…</p>';
+    var r;
+    try { r = await Promise.all([L.aliados(), L.academiaEquipo()]); } catch (e) { cont.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    var cat = window.LPJ_ACADEMIA || [], total = 0, ids = [];
+    cat.forEach(function (n) { n.lecciones.forEach(function (l) { total++; ids.push(l[0]); }); });
+    var por = {};
+    (r[1] || []).forEach(function (p) { (por[p.usuario_id] = por[p.usuario_id] || []).push(p); });
+    var filas = (r[0] || []).map(function (a) {
+      var ps = por[a.usuario_id] || [], aprob = ps.filter(function (p) { return p.aprobada && ids.indexOf(p.leccion) > -1; }).length;
+      var ult = ps.reduce(function (m, p) { return p.actualizado > m ? p.actualizado : m; }, '');
+      var nivel = 0; cat.forEach(function (n) { if (n.lecciones.every(function (l) { return ps.some(function (p) { return p.leccion === l[0] && p.aprobada; }); })) nivel = Math.max(nivel, n.nivel); });
+      return { a: a, hechos: ps.length, aprob: aprob, pct: total ? Math.round(100 * aprob / total) : 0, ult: ult, nivel: nivel };
+    }).sort(function (x, y) { return y.pct - x.pct || y.hechos - x.hechos; });
+    if (!filas.length) { cont.innerHTML = '<div class="vacio">No hay aliados.</div>'; return; }
+    var conQuiz = filas.filter(function (f) { return f.hechos > 0; }).length;
+    cont.innerHTML = '<p class="ayuda">' + conQuiz + ' de ' + filas.length + ' aliados han hecho al menos un quiz.</p>' +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Aliado</th><th class="num">Avance</th><th class="num">Quiz hechos</th><th>Último nivel completo</th><th>Última actividad</th></tr></thead><tbody>' +
+      filas.map(function (f) {
+        return '<tr><td><b>' + E(f.a.nombre || f.a.codigo || 'Sin nombre') + '</b>' + (f.a.academia_omitida ? '<br><span class="ayuda">Eligió no hacer la Academia</span>' : '') + '</td>' +
+          '<td class="num">' + f.pct + ' %<div class="barra-nivel"><span style="width:' + Math.max(3, f.pct) + '%"></span></div><span class="ayuda">' + f.aprob + ' de ' + total + '</span></td>' +
+          '<td class="num">' + (f.hechos ? f.hechos : '<span class="ayuda">No ha hecho quiz</span>') + '</td>' +
+          '<td>' + (f.nivel ? 'Nivel ' + f.nivel + (f.pct === 100 ? ' · diploma' : '') : '—') + '</td>' +
+          '<td>' + (f.ult ? L.fecha(f.ult) : '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' + pensumEquipo(cat);
+  }
+  function pensumEquipo(cat) {
+    return '<details class="pensum"><summary>Ver el pensum de la Academia</summary><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Nivel</th><th>Tiempo sugerido</th><th>Lecciones</th></tr></thead><tbody>' +
+      cat.map(function (x) { return '<tr><td><b>' + x.nivel + '. ' + E(x.nombre) + '</b></td><td>' + E(x.semanas || '') + '</td><td>' + x.lecciones.map(function (l) { return E(l[1]); }).join('<br>') + '</td></tr>'; }).join('') +
+      '</tbody></table></div></details>';
+  }
+
+  // ---------- Noticias para aliados ----------
+  var TIPO_NOT = { producto: 'Producto', campana: 'Campaña', concurso: 'Concurso', novedad: 'Novedad' }, noticiasEq = [];
+  async function pintarNoticiasEquipo() {
+    var cont = $('listaNoticias'); if (!cont) return;
+    try { noticiasEq = await L.noticiasAliados(); } catch (e) { cont.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    var hoy = new Date().toISOString().slice(0, 10);
+    cont.innerHTML = noticiasEq.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Noticia</th><th>Tipo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>' +
+      noticiasEq.map(function (n) {
+        var vencida = n.vence && n.vence < hoy;
+        return '<tr data-id="' + E(n.id) + '"><td><b>' + E(n.titulo) + '</b><br><span class="ayuda">' + E([n.aseguradora, L.fecha(n.creado)].filter(Boolean).join(' · ')) + '</span></td><td>' + E(TIPO_NOT[n.tipo] || n.tipo) + '</td>' +
+          '<td>' + (!n.publicada ? 'Oculta' : vencida ? 'Vencida' : 'Visible') + (n.vence ? '<br><span class="ayuda">hasta ' + L.fecha(n.vence + 'T12:00:00') + '</span>' : '') + '</td>' +
+          '<td><button type="button" class="btn btn-s btn-chico" data-not="editar">Editar</button> <button type="button" class="btn btn-s btn-chico" data-not="ver">' + (n.publicada ? 'Ocultar' : 'Mostrar') + '</button> <button type="button" class="btn btn-s btn-chico" data-not="borrar">Borrar</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="nada">Aún no hay noticias publicadas.</p>';
+    cont.querySelectorAll('[data-not]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var id = b.closest('tr').getAttribute('data-id'), n = noticiasEq.filter(function (x) { return x.id === id; })[0], acc = b.getAttribute('data-not');
+        if (!n) return;
+        if (acc === 'editar') {
+          var f = $('fNoticia');
+          ['id', 'titulo', 'aseguradora', 'cuerpo', 'tipo', 'vence', 'enlace'].forEach(function (k) { f.elements[k].value = n[k] || (k === 'tipo' ? 'producto' : ''); });
+          f.querySelector('[type=submit]').textContent = 'Guardar cambios'; ver('btnCancelarNoticia', true);
+          f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        b.disabled = true;
+        try {
+          if (acc === 'ver') await L.guardarNoticia(Object.assign({}, n, { publicada: !n.publicada }));
+          else if (acc === 'borrar') await L.borrarNoticia(id);
+        } catch (e) { b.disabled = false; mensaje($('fNoticia'), L.error(e)); return; }
+        pintarNoticiasEquipo();
+      });
+    });
+  }
+  function limpiarNoticia() {
+    var f = $('fNoticia'); f.reset(); f.elements.id.value = '';
+    f.querySelector('[type=submit]').textContent = 'Publicar'; ver('btnCancelarNoticia', false);
+  }
+  (function () {
+    var f = $('fNoticia'); if (!f) return;
+    $('btnCancelarNoticia').addEventListener('click', limpiarNoticia);
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var x = {}; ['id', 'titulo', 'aseguradora', 'cuerpo', 'tipo', 'vence', 'enlace'].forEach(function (k) { x[k] = f.elements[k].value.trim(); });
+      if (x.titulo.length < 3 || x.cuerpo.length < 3) { mensaje(f, 'Escriba el título y el texto de la noticia.'); return; }
+      if (x.enlace && !/^https:\/\//.test(x.enlace)) { mensaje(f, 'El enlace debe empezar por https://'); return; }
+      if (/comisi[oó]n/i.test(x.titulo + ' ' + x.cuerpo)) { mensaje(f, 'Por ahora las noticias no hablan de comisiones. Quite esa parte del texto.'); return; }
+      var btn = f.querySelector('[type=submit]'); btn.disabled = true;
+      try { var orig = noticiasEq.filter(function (n) { return n.id === x.id; })[0]; if (orig) x.publicada = orig.publicada; await L.guardarNoticia(x); limpiarNoticia(); mensaje(f, 'Listo. Los aliados ya la ven en su portal.', true); }
+      catch (e) { mensaje(f, L.error(e)); }
+      btn.disabled = false;
+      pintarNoticiasEquipo();
+    });
+  })();
 
   var NOMBRE_VINC = { pendiente: 'Por completar', devuelto: 'Devuelto', firmado: 'Firmado, por revisar', aprobado: 'Aprobado', pausado: 'En pausa' };
   var NOMBRE_DOC = { cedula_rl: 'Cédula', rut: 'RUT', cert_bancaria: 'Cert. bancaria', sarlaft: 'SARLAFT', camara_comercio: 'Cámara de comercio', contrato_aliado: 'Contrato firmado' };

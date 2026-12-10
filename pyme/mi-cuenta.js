@@ -5,6 +5,7 @@
   var L = window.LPJ;
   var E = L.escapar;
   var usuario = null, perfil = null, solicitudes = [], saliendo = false, errorCarga = '';
+  var acadOmitida = false;   // el aliado eligió no hacer la Academia (ya sabe de seguros)
   var esAliado = false, esEquipo = false, clienteDocs = '';   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
 
   function $(id) { return document.getElementById(id); }
@@ -240,7 +241,8 @@
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
     ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento'); ver('tNegocios', t === 'negocios');
     ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia'); ver('tVinculacion', t === 'vinculacion');
-    ver('tAsesor', t === 'asesor');
+    ver('tAsesor', t === 'asesor'); ver('tNoticias', t === 'noticias');
+    if (t === 'noticias') pintarNoticias();
     if (t === 'asesor') { chatEnPortal(); setTimeout(function () { var i = $('pcInput'); if (i) i.focus(); }, 50); }
     if (t === 'vinculacion') pintarVinculacion();
     if (t === 'inicio') pintarInicio();
@@ -272,7 +274,7 @@
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
     ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado);
     ver('tabInicio', esAliado); ver('tabAcademia', esAliado); ver('tabVinculacion', esAliado);
-    ver('tabAsesor', esAliado);
+    ver('tabAsesor', esAliado); ver('tabNoticias', esAliado);
     if (esAliado) chatEnPortal(); else chatFlotante();
     document.body.classList.toggle('portal-aliado', !!esAliado);
   }
@@ -953,11 +955,11 @@
   // ---------- Ruta de arranque del aliado nuevo ----------
   function tarjetaRuta(estV, cat, apro, ops) {
     var n1 = cat[0];
-    var nivel1 = !!(n1 && n1.lecciones.every(function (l) { return apro[l[0]]; }));
+    var nivel1 = acadOmitida || !!(n1 && n1.lecciones.every(function (l) { return apro[l[0]]; }));
     var sig1 = n1 && n1.lecciones.filter(function (l) { return !apro[l[0]]; })[0];
     var pasos = [
       ['Firmar su contrato', 'Datos, documentos y firma en línea. Sin el contrato no se pueden pedir cotizaciones formales.', estV === 'firmado' || estV === 'aprobado', 'Completar mi vinculación', 'ir:vinculacion'],
-      ['Aprobar el nivel 1 de la Academia', n1 ? 'Nivel 1, ' + n1.nombre + '. Justa le enseña cada lección y la aprueba con un quiz.' : 'Las primeras lecciones con Justa.', nivel1, 'Estudiar ahora', sig1 ? 'est:' + sig1[0] : 'ir:academia'],
+      ['Aprobar el nivel 1 de la Academia', acadOmitida ? 'Eligió no hacer la Academia porque ya conoce los seguros.' : (n1 ? 'Nivel 1, ' + n1.nombre + '. Es opcional. Justa le enseña cada lección y la aprueba con un quiz.' : 'Las primeras lecciones con Justa.'), nivel1, 'Estudiar ahora', sig1 ? 'est:' + sig1[0] : 'ir:academia'],
       ['Registrar su primer cliente', 'Cuéntele a Justa de un conocido que necesite un seguro y queda en sus negocios con seguimiento.', ops.length > 0, 'Registrar un cliente', 'chat:Quiero registrar mi primer cliente en mis negocios.'],
       ['Pedir su primera cotización', 'Con los datos del cliente, el equipo de LPJ cotiza con varias aseguradoras.', ops.some(function (o) { return o.solicitud_ref || ['cotizando', 'propuesta', 'negociacion', 'ganada'].indexOf(o.etapa) > -1; }), 'Pedir una cotización', 'chat:Quiero pedir una cotización formal para un cliente.']
     ];
@@ -976,7 +978,8 @@
   async function rutaEnVinculacion(estV) {
     var caja = $('vincRuta');
     if (!caja) return;
-    var r = await Promise.all([L.academiaProgreso().catch(function () { return []; }), L.misOportunidades().catch(function () { return []; })]);
+    var r = await Promise.all([L.academiaProgreso().catch(function () { return []; }), L.misOportunidades().catch(function () { return []; }), L.miAcademiaOmitida().catch(function () { return false; })]);
+    acadOmitida = !!r[2];
     var apro = {}; (r[0] || []).forEach(function (p) { if (p.aprobada) apro[p.leccion] = p; });
     caja.innerHTML = tarjetaRuta(estV, window.LPJ_ACADEMIA || [], apro, r[1] || []);
     caja.querySelectorAll('[data-ruta]').forEach(function (b) {
@@ -996,8 +999,11 @@
       L.nivelAliado().catch(function () { return null; }), L.cupoAliado().catch(function () { return null; }),
       L.misOportunidades().catch(function () { return []; }), L.renovacionesAliado(45).catch(function () { return []; }),
       L.academiaProgreso().catch(function () { return []; }), L.vinculacion().catch(function () { return null; }),
-      L.miCodigoAliado().catch(function () { return null; })
+      L.miCodigoAliado().catch(function () { return null; }),
+      L.miAcademiaOmitida().catch(function () { return false; }), L.noticiasAliados(3).catch(function () { return []; })
     ]);
+    acadOmitida = !!r[7];
+    var noticias = r[8] || [];
     var vinc = r[5], estV = vinc ? vinc.estado : 'pendiente';
     var codigo = r[6];
     var nivel = r[0], cupo = r[1] || {}, ops = r[2] || [], ren = r[3] || [], prog = r[4] || [];
@@ -1022,6 +1028,7 @@
     t.innerHTML =
       (estV === 'pendiente' || estV === 'devuelto' ? '<div class="aviso-atencion"><span>' + (estV === 'devuelto' ? 'El equipo le pidió ajustar algo en su vinculación.' : 'Falta firmar su contrato con LPJ. Sin él no se pueden pedir cotizaciones formales.') + '</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Completar mi vinculación</button></div>' : '') +
       tarjetaRuta(estV, cat, apro, ops) +
+      (noticias.length ? '<div class="tarjeta noticias-ini"><div class="ruta-cab"><h3>Noticias de las aseguradoras</h3><button type="button" class="enlace" data-ir="noticias">Ver todas</button></div>' + noticias.map(tarjetaNoticia).join('') + '</div>' : '') +
       '<div class="ini-cab">' +
         '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong><span>' + E(String(pctCom).replace('.', ',')) + ' % de la comisión</span>' +
           (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>' +
@@ -1039,8 +1046,8 @@
           (ren.length ? '<h4>Renovaciones próximas</h4><ul class="ini-lista">' + ren.slice(0, 5).map(function (x) { return '<li><b>' + E(x.tomador || '') + '</b><span>' + E([x.ramo, x.aseguradora].filter(Boolean).join(' · ')) + ' · vence en ' + x.dias + ' días</span></li>'; }).join('') + '</ul>' : '') +
           '<button type="button" class="enlace" data-ir="negocios">Ver mis negocios</button></div>' +
         '<div class="tarjeta ini-academia"><h3>Academia LPJ</h3><div class="barra-nivel"><span style="width:' + Math.max(3, pctAc) + '%"></span></div>' +
-          (sig ? '<p>Siguiente lección <b>' + E(sig.nombre) + '</b><br><small>Nivel ' + sig.nivel + ', ' + E(sig.nivelNombre) + '</small></p><div class="acciones"><button type="button" class="btn btn-p" data-estudiar="' + E(sig.id) + '">Estudiar ahora</button> <button type="button" class="btn btn-t" data-ir="academia">Ver la ruta</button></div>'
-               : '<p>Completó la ruta. Ya es Asesor experto LPJ.</p>') + '</div>' +
+          (acadOmitida && !aprob ? '<p>Eligió no hacer los cursos porque ya conoce los seguros. Puede tomarlos cuando quiera.</p><div class="acciones"><button type="button" class="btn btn-t" data-ir="academia">Ver el pensum</button></div>' : sig ? '<p>Siguiente lección <b>' + E(sig.nombre) + '</b><br><small>Nivel ' + sig.nivel + ', ' + E(sig.nivelNombre) + '</small></p><div class="acciones"><button type="button" class="btn btn-p" data-estudiar="' + E(sig.id) + '">Estudiar ahora</button> <button type="button" class="btn btn-t" data-ir="academia">Ver la ruta</button></div>'
+               : '<p>Completó la ruta. Ya es Asesor experto LPJ.</p><div class="acciones"><button type="button" class="btn btn-p" data-ir="academia">Descargar mi diploma</button></div>') + '</div>' +
       '</div>' + tarjetaKit(codigo);
     t.querySelectorAll('[data-preg]').forEach(function (b) { b.addEventListener('click', function () { preguntarChat(acciones[Number(b.getAttribute('data-preg'))][1]); }); });
     t.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { pestanaPortal(b.getAttribute('data-ir')); }); });
@@ -1054,6 +1061,59 @@
     activarKit(t, codigo);
   }
 
+
+  // Pensum de la Academia: niveles, tiempo sugerido y temas (lo ve el aliado y el equipo de LPJ).
+  function tarjetaPensum(cat) {
+    var n = 0; cat.forEach(function (x) { n += x.lecciones.length; });
+    return '<details class="tarjeta pensum"><summary><b>Pensum de la Academia</b> <span class="ayuda">' + cat.length + ' niveles, ' + n + ' lecciones</span></summary>' +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Nivel</th><th>Tiempo sugerido</th><th>Lecciones</th><th>Al aprobarlo</th></tr></thead><tbody>' +
+      cat.map(function (x) { return '<tr><td><b>' + x.nivel + '. ' + E(x.nombre) + '</b></td><td>' + E(x.semanas || '') + '</td><td>' + x.lecciones.map(function (l) { return E(l[1]); }).join('<br>') + '</td><td>Insignia ' + E(x.insignia) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="ayuda">Cada lección se estudia con Justa y se aprueba con 80 o más en el quiz. Al aprobar las ' + n + ' lecciones recibe el diploma de Asesor experto LPJ.</p></details>';
+  }
+
+  // Diploma imprimible (el navegador lo guarda como PDF).
+  function diploma(nombre, fechaISO) {
+    var f = new Date(fechaISO);
+    var meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    var fecha = f.getDate() + ' de ' + meses[f.getMonth()] + ' de ' + f.getFullYear();
+    var logo = location.origin + '/img/logo.png';
+    var w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Diploma Academia LPJ</title><style>' +
+      '@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,serif;color:#12263f}' +
+      '.d{box-sizing:border-box;width:297mm;height:210mm;padding:18mm;display:flex}' +
+      '.m{flex:1;border:3px solid #12263f;outline:1px solid #b08d3c;outline-offset:-10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12mm}' +
+      'img{height:22mm;margin-bottom:8mm}h1{font-size:13pt;letter-spacing:.3em;font-weight:normal;margin:0 0 6mm;color:#b08d3c}' +
+      '.n{font-size:30pt;margin:4mm 0 6mm;border-bottom:1px solid #b08d3c;padding:0 12mm 3mm}' +
+      'p{font-size:13pt;line-height:1.6;max-width:200mm;margin:0}.t{font-size:20pt;font-weight:bold;margin:4mm 0}' +
+      '.f{display:flex;gap:40mm;margin-top:14mm;font-size:10pt}.f div{border-top:1px solid #12263f;padding-top:2mm;min-width:60mm}' +
+      '</style></head><body><div class="d"><div class="m"><img src="' + logo + '" alt="LPJ Consultores"><h1>DIPLOMA</h1>' +
+      '<p>LPJ Consultores certifica que</p><div class="n">' + E(nombre) + '</div>' +
+      '<p>aprobó las cinco etapas de la</p><div class="t">Academia LPJ · Asesor experto en seguros</div>' +
+      '<p>Fundamentos del seguro, seguros para personas, seguros para empresas, cumplimiento y servicio, y asesoría experta.</p>' +
+      '<div class="f"><div>Bogotá, ' + fecha + '</div><div>LPJ Consultores</div></div></div></div>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>');
+    w.document.close();
+  }
+
+  // ---------- Noticias de productos, campañas y concursos de las aseguradoras ----------
+  var TIPO_NOTICIA = { producto: 'Producto', campana: 'Campaña', concurso: 'Concurso', novedad: 'Novedad' };
+  function tarjetaNoticia(n) {
+    return '<article class="noticia"><div class="noticia-cab"><span class="noticia-tipo t-' + E(n.tipo) + '">' + E(TIPO_NOTICIA[n.tipo] || n.tipo) + '</span>' +
+      (n.aseguradora ? '<b>' + E(n.aseguradora) + '</b>' : '') + '<small>' + L.fecha(n.creado) + (n.vence ? ' · hasta el ' + L.fecha(n.vence + 'T12:00:00') : '') + '</small></div>' +
+      '<h4>' + E(n.titulo) + '</h4><p>' + E(n.cuerpo).replace(/\n/g, '<br>') + '</p>' +
+      (n.enlace ? '<a class="enlace" href="' + E(n.enlace) + '" target="_blank" rel="noopener">Ver más</a>' : '') + '</article>';
+  }
+  async function pintarNoticias() {
+    var t = $('tNoticias');
+    if (!esAliado) { t.innerHTML = ''; return; }
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var ns = [];
+    try { ns = await L.noticiasAliados(); } catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    t.innerHTML = '<div class="tarjeta"><h3>Noticias de las aseguradoras</h3><p class="ayuda">Productos nuevos, campañas y concursos de las aseguradoras con las que trabaja LPJ, para que les saque provecho con sus clientes. Pregúntele a Justa cómo ofrecer cualquiera de ellos.</p></div>' +
+      (ns.length ? '<div class="noticias">' + ns.map(tarjetaNoticia).join('') + '</div>' : '<div class="vacio">Todavía no hay noticias. Aquí verá los productos, campañas y concursos que publique el equipo de LPJ.</div>');
+  }
+
   function leccionNombre(id) { var n = null; (window.LPJ_ACADEMIA || []).forEach(function (x) { x.lecciones.forEach(function (l) { if (l[0] === id) n = { nombre: l[1], nivel: x.nivel }; }); }); return n; }
   function estudiar(id) { var l = leccionNombre(id); if (l) preguntarChat('Academia LPJ. Enséñame la lección "' + l.nombre + '" del nivel ' + l.nivel + ' (id ' + id + ').'); }
   function quiz(id) { var l = leccionNombre(id); if (l) preguntarChat('Academia LPJ. Estoy listo para el ' + (/simulacro/.test(id) ? 'simulacro' : 'quiz') + ' de la lección "' + l.nombre + '" (id ' + id + ').'); }
@@ -1064,7 +1124,7 @@
     if (!esAliado) { t.innerHTML = ''; return; }
     t.innerHTML = '<p class="nada">Cargando…</p>';
     var prog = [];
-    try { prog = await L.academiaProgreso(); } catch (e) { prog = []; }
+    try { var ra = await Promise.all([L.academiaProgreso(), L.miAcademiaOmitida().catch(function () { return false; })]); prog = ra[0] || []; acadOmitida = !!ra[1]; } catch (e) { prog = []; }
     var m = {}; prog.forEach(function (p) { m[p.leccion] = p; });
     var cat = window.LPJ_ACADEMIA || [];
     var total = 0, aprob = 0;
@@ -1074,9 +1134,12 @@
       return '<div class="insignia' + (ok ? ' ganada' : '') + '"><span>' + n.nivel + '</span><b>' + E(n.insignia) + '</b><small>' + (ok ? 'Obtenida' : 'Pendiente') + '</small></div>';
     }).join('');
     t.innerHTML =
-      '<div class="tarjeta acad-cab"><div><h3>Academia LPJ</h3><p class="ayuda">Una ruta de cinco niveles para volverse asesor profesional de seguros. Sigue los cinco temas de la certificación de idoneidad (contrato de seguro, ramos, riesgos, SARLAFT y consumidor financiero) y suma lo que hace vender, como diagnóstico, propuestas, objeciones y negociación con aseguradoras. Cada lección se estudia con Justa y se aprueba con un quiz de 80 o más.</p></div>' +
+      '<div class="tarjeta acad-cab"><div><h3>Academia LPJ</h3><p class="ayuda">Una ruta de cinco niveles para volverse asesor profesional de seguros. Sigue los cinco temas de la certificación de idoneidad (contrato de seguro, ramos, riesgos, SARLAFT y consumidor financiero) y suma lo que hace vender, como diagnóstico, propuestas, objeciones y negociación con aseguradoras. Cada lección se estudia con Justa y se aprueba con un quiz de 80 o más.</p><p class="ayuda">La Academia es opcional. Si ya conoce los seguros puede saltársela y cotizar igual, o tomar solo las lecciones que le sirvan.</p>' +
+        '<div class="acciones"><button type="button" class="btn btn-t btn-chico" id="btnOmitirAcad">' + (acadOmitida ? 'Retomar la Academia' : 'Ya conozco los seguros, no haré los cursos') + '</button>' + (total && aprob === total ? ' <button type="button" class="btn btn-p btn-chico" id="btnDiploma">Descargar mi diploma</button>' : '') + '</div></div>' +
         '<div class="acad-avance"><strong>' + (total ? Math.round(100 * aprob / total) : 0) + ' %</strong><span>' + aprob + ' de ' + total + ' lecciones aprobadas</span><div class="barra-nivel"><span style="width:' + Math.max(3, total ? 100 * aprob / total : 0) + '%"></span></div></div></div>' +
+      (acadOmitida ? '<div class="aviso-atencion"><span>Marcó que no hará los cursos. Su ruta de arranque ya no se los pide. Si quiere, igual puede estudiar cualquier lección.</span></div>' : '') +
       '<div class="insignias">' + insignias + '</div>' +
+      tarjetaPensum(cat) +
       cat.map(function (n) {
         var hechas = n.lecciones.filter(function (l) { return m[l[0]] && m[l[0]].aprobada; }).length;
         return '<div class="tarjeta acad-nivel"><div class="acad-nivel-cab"><h3>Nivel ' + n.nivel + ' · ' + E(n.nombre) + '</h3><span>' + E(n.semanas) + ' · ' + hechas + ' de ' + n.lecciones.length + '</span></div>' +
@@ -1091,6 +1154,15 @@
         '<button type="button" class="btn btn-s" id="btnIdon">Preguntar por la certificación</button></div>';
     t.querySelectorAll('[data-estudiar]').forEach(function (b) { b.addEventListener('click', function () { estudiar(b.getAttribute('data-estudiar')); }); });
     t.querySelectorAll('[data-quiz]').forEach(function (b) { b.addEventListener('click', function () { quiz(b.getAttribute('data-quiz')); }); });
+    $('btnOmitirAcad').addEventListener('click', async function () {
+      this.disabled = true;
+      try { await L.marcarAcademia(!acadOmitida); } catch (e) { this.disabled = false; return; }
+      pintarAcademia();
+    });
+    if ($('btnDiploma')) $('btnDiploma').addEventListener('click', function () {
+      var ult = prog.reduce(function (a, p) { return p.actualizado && p.actualizado > a ? p.actualizado : a; }, '');
+      diploma(perfil && perfil.nombre ? perfil.nombre : usuario.email, ult || new Date().toISOString());
+    });
     $('btnIdon').addEventListener('click', function () { preguntarChat('¿Qué necesito para certificarme en idoneidad como intermediario de seguros y cómo me preparo?'); });
   }
 

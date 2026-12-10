@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="pyme/cuenta.css?v=20261210e">
+<link rel="stylesheet" href="pyme/cuenta.css?v=20261210f">
 <link rel="stylesheet" href="pyme/chat-pyme.css?v=20261126a">
 <link rel="stylesheet" href="pyme/chat-flotante.css?v=20261210a">
 </head>
@@ -74,6 +74,25 @@
       <h3>Vinculación de aliados</h3>
       <p class="ayuda">Contratos firmados en línea, documentos cargados y estado de cada aliado. Apruebe cuando los documentos estén bien, devuelva si hay que corregir algo y pause si un aliado no debe seguir cotizando.</p>
       <div id="listaVinculaciones"></div>
+    </div>
+    <div class="tarjeta" id="tAcadEquipo">
+      <h3>Academia de los aliados</h3>
+      <p class="ayuda">Quién ha hecho los quiz de la Academia y cuánto lleva cada aliado. La Academia es opcional, así que también se ve quién eligió no hacerla.</p>
+      <div id="listaAcadEquipo"></div>
+    </div>
+    <div class="tarjeta" id="tNoticiasEquipo">
+      <h3>Noticias para aliados</h3>
+      <p class="ayuda">Productos nuevos, campañas y concursos de las aseguradoras. Los aliados las ven en su portal, en Inicio y en la pestaña Noticias. No publique comisiones.</p>
+      <form class="form" id="fNoticia" novalidate>
+        <input type="hidden" name="id">
+        <div class="fila2"><label>Título<input type="text" name="titulo" maxlength="160" required></label><label>Aseguradora<input type="text" name="aseguradora" maxlength="60" placeholder="Opcional"></label></div>
+        <label>Texto<textarea name="cuerpo" rows="4" maxlength="3000" required></textarea></label>
+        <div class="fila2"><label>Tipo<select name="tipo"><option value="producto">Producto</option><option value="campana">Campaña</option><option value="concurso">Concurso</option><option value="novedad">Novedad</option></select></label><label>Visible hasta<input type="date" name="vence"></label></div>
+        <label>Enlace con más información<input type="url" name="enlace" maxlength="400" placeholder="https://"></label>
+        <div class="acciones"><button class="btn btn-p" type="submit">Publicar</button> <button class="btn btn-t oculto" type="button" id="btnCancelarNoticia">Cancelar</button></div>
+        <div class="msg"></div>
+      </form>
+      <div id="listaNoticias"></div>
     </div>
     <div class="tarjeta">
       <h3>Aliados</h3>
@@ -150,8 +169,9 @@
 
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
-<script src="pyme/datos.js?v=20261210a"></script>
-<script src="pyme/asesor.js?v=20261210e"></script>
+<script src="pyme/academia-catalogo.js?v=1"></script>
+<script src="pyme/datos.js?v=20261210f"></script>
+<script src="pyme/asesor.js?v=20261210f"></script>
 <script src="pyme/chat-flotante.js?v=20261210d"></script>
 <script src="pyme/chat-pyme.js?v=20261210d"></script>
 </body>

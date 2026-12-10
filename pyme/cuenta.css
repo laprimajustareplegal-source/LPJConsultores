@@ -336,3 +336,17 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 .verificado{display:inline-flex;vertical-align:middle;margin-left:8px;width:22px;height:22px}
 .verificado svg{width:22px;height:22px}
 .verif-txt{display:inline-block;font-size:.78rem;color:#1d4ed8;font-weight:600;margin-left:6px;vertical-align:middle}
+/* Noticias para aliados y pensum de la Academia */
+.noticias{display:grid;gap:12px}
+.noticia{background:#fff;border:1px solid var(--gris-borde);border-radius:10px;padding:14px 16px}
+.noticias-ini .noticia{border:0;border-top:1px solid var(--gris-borde);border-radius:0;padding:12px 0 4px}
+.noticia-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.82rem;color:var(--gris-texto)}
+.noticia-cab b{color:var(--negro)}
+.noticia-tipo{font-size:.72rem;font-weight:600;border-radius:999px;padding:2px 9px;background:#e8eefc;color:var(--azul)}
+.noticia-tipo.t-concurso{background:#fff1e6;color:#9a3412}
+.noticia-tipo.t-campana{background:#e7f5ec;color:var(--verde)}
+.noticia h4{margin:6px 0 4px;font-size:1rem}
+.noticia p{margin:0 0 6px;text-align:justify;line-height:1.5}
+.pensum summary{cursor:pointer;padding:4px 0}
+.pensum table td{vertical-align:top}
+#listaAcadEquipo .barra-nivel{width:110px;margin:4px 0 2px auto}
