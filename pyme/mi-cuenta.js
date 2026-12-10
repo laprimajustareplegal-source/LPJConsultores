@@ -850,6 +850,69 @@
   }
 
   // ---------- Inicio del aliado: su día, su nivel y su avance ----------
+
+  // ---------- Kit de venta del aliado: mensajes por ramo con su enlace personal ----------
+  var KIT_VENTA = [
+    ['Presentarse', '', 'Hola, le cuento que ahora estoy asesorando seguros con LPJ Consultores, una agencia que trabaja con más de 15 aseguradoras. Si tiene algún seguro por renovar o quiere comparar lo que paga hoy, con gusto le ayudo. Aquí puede pedir una cotización'],
+    ['Carro o moto', '', 'Hola, ¿cuándo se le vence el seguro del carro? Le puedo comparar precios y coberturas con varias aseguradoras, sin compromiso. Mándeme la placa o pida el valor aquí'],
+    ['Hogar', '', 'Hola, ¿tiene asegurado su apartamento o su casa? Un seguro de hogar suele costar menos de lo que la gente cree y cubre daños por agua, robo y responsabilidad con los vecinos. Le cotizo con varias aseguradoras, aquí puede empezar'],
+    ['Vida', '', 'Hola, si tiene personas que dependen de usted vale la pena revisar cuánto costaría protegerlas con un seguro de vida. Le hago la cotización sin compromiso, aquí puede empezar'],
+    ['Salud', '', 'Hola, le puedo comparar planes de medicina prepagada y pólizas de salud de varias compañías para que vea cuál le sirve más y cuánto cuesta. Sin compromiso, aquí puede pedir la cotización'],
+    ['Pyme', 'seguros/seguro-pyme-multirriesgo.html', 'Hola, ¿el negocio tiene póliza? Una pyme puede asegurar el local, la mercancía, los equipos y la responsabilidad con clientes en una sola póliza. Le hago la cotización con varias aseguradoras sin costo, aquí puede empezar'],
+    ['Cumplimiento', 'seguros/poliza-de-cumplimiento.html', 'Hola, si su empresa contrata con el Estado o con privados y le piden pólizas de cumplimiento, se las tramito rápido con varias aseguradoras para que no pierda el proceso. Mándeme el contrato o pídala aquí'],
+    ['Empleados', 'seguros/vida-grupo-y-salud-colectiva.html', 'Hola, ¿la empresa tiene algún seguro para los empleados? Una póliza de vida grupo o de salud colectiva ayuda a retener al equipo y suele costar menos de lo que se piensa. Le preparo una propuesta sin compromiso aquí'],
+    ['Copropiedades', 'seguros/seguro-para-copropiedades.html', 'Hola, ¿la póliza del edificio o conjunto ya se renovó? Le puedo comparar la que tienen hoy con otras aseguradoras para mejorar el precio o las coberturas, sin costo para la administración. Aquí puede empezar']
+  ];
+  function enlaceAliado(codigo, pagina) { return 'https://laprimajusta.co/' + (pagina || '') + '?a=' + encodeURIComponent(codigo); }
+  function copiar(texto, boton) {
+    var ok = function () { var t0 = boton.textContent; boton.textContent = 'Copiado'; setTimeout(function () { boton.textContent = t0; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, function () { window.prompt('Copie el texto', texto); });
+    else window.prompt('Copie el texto', texto);
+  }
+  function tarjetaKit(codigo) {
+    if (!codigo) return '';
+    var base = enlaceAliado(codigo, '');
+    return '<div class="tarjeta kit-venta"><h3>Su enlace y kit de venta</h3>' +
+      '<p class="ayuda">Comparta este enlace con sus clientes. Lo que pidan por él en laprimajusta.co queda a su nombre, entra a sus negocios y le avisamos por correo.</p>' +
+      '<div class="kit-enlace"><code>' + E(base) + '</code><button type="button" class="btn btn-s btn-chico" data-copiar-enlace>Copiar enlace</button></div>' +
+      '<p class="ayuda">Mensajes listos para enviar por WhatsApp, cada uno con su enlace.</p>' +
+      KIT_VENTA.map(function (k, i) {
+        var msg = k[2] + ' ' + enlaceAliado(codigo, k[1]);
+        return '<details class="kit-item"><summary>' + E(k[0]) + '</summary><p>' + E(msg) + '</p><div class="acciones">' +
+          '<button type="button" class="btn btn-t btn-chico" data-kit-copiar="' + i + '">Copiar mensaje</button> ' +
+          '<a class="btn btn-p btn-chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Enviar por WhatsApp</a></div></details>';
+      }).join('') + '</div>';
+  }
+  function activarKit(t, codigo) {
+    var b = t.querySelector('[data-copiar-enlace]');
+    if (b) b.addEventListener('click', function () { copiar(enlaceAliado(codigo, ''), b); });
+    t.querySelectorAll('[data-kit-copiar]').forEach(function (x) {
+      x.addEventListener('click', function () { var k = KIT_VENTA[Number(x.getAttribute('data-kit-copiar'))]; copiar(k[2] + ' ' + enlaceAliado(codigo, k[1]), x); });
+    });
+  }
+
+  // ---------- Ruta de arranque del aliado nuevo ----------
+  function tarjetaRuta(estV, cat, apro, ops) {
+    var n1 = cat[0];
+    var nivel1 = !!(n1 && n1.lecciones.every(function (l) { return apro[l[0]]; }));
+    var sig1 = n1 && n1.lecciones.filter(function (l) { return !apro[l[0]]; })[0];
+    var pasos = [
+      ['Firmar su contrato', 'Datos, documentos y firma en línea. Sin el contrato no se pueden pedir cotizaciones formales.', estV === 'firmado' || estV === 'aprobado', 'Completar mi vinculación', 'ir:vinculacion'],
+      ['Aprobar el nivel 1 de la Academia', n1 ? 'Nivel 1, ' + n1.nombre + '. El asesor IA le enseña cada lección y la aprueba con un quiz.' : 'Las primeras lecciones con el asesor IA.', nivel1, 'Estudiar ahora', sig1 ? 'est:' + sig1[0] : 'ir:academia'],
+      ['Registrar su primer cliente', 'Cuéntele al asesor IA de un conocido que necesite un seguro y queda en sus negocios con seguimiento.', ops.length > 0, 'Registrar un cliente', 'chat:Quiero registrar mi primer cliente en mis negocios.'],
+      ['Pedir su primera cotización', 'Con los datos del cliente, el equipo de LPJ cotiza con varias aseguradoras.', ops.some(function (o) { return o.solicitud_ref || ['cotizando', 'propuesta', 'negociacion', 'ganada'].indexOf(o.etapa) > -1; }), 'Pedir una cotización', 'chat:Quiero pedir una cotización formal para un cliente.']
+    ];
+    var hechos = pasos.filter(function (p) { return p[2]; }).length;
+    if (hechos === pasos.length) return '';
+    var actual = pasos.findIndex(function (p) { return !p[2]; });
+    return '<div class="tarjeta ruta-arranque"><div class="ruta-cab"><h3>Su ruta de arranque</h3><span>' + hechos + ' de ' + pasos.length + '</span></div>' +
+      '<div class="barra-nivel"><span style="width:' + Math.max(4, 100 * hechos / pasos.length) + '%"></span></div><ol class="ruta-pasos">' +
+      pasos.map(function (p, i) {
+        return '<li class="' + (p[2] ? 'hecho' : i === actual ? 'actual' : '') + '"><div><b>' + E(p[0]) + '</b><small>' + E(p[1]) + '</small></div>' +
+          (p[2] ? '<span class="ruta-ok">Listo</span>' : i === actual ? '<button type="button" class="btn btn-p btn-chico" data-ruta="' + E(p[4]) + '">' + E(p[3]) + '</button>' : '') + '</li>';
+      }).join('') + '</ol></div>';
+  }
+
   async function pintarInicio() {
     var t = $('tInicio');
     if (!esAliado) { t.innerHTML = ''; return; }
@@ -857,9 +920,11 @@
     var r = await Promise.all([
       L.nivelAliado().catch(function () { return null; }), L.cupoAliado().catch(function () { return null; }),
       L.misOportunidades().catch(function () { return []; }), L.renovacionesAliado(45).catch(function () { return []; }),
-      L.academiaProgreso().catch(function () { return []; }), L.vinculacion().catch(function () { return null; })
+      L.academiaProgreso().catch(function () { return []; }), L.vinculacion().catch(function () { return null; }),
+      L.miCodigoAliado().catch(function () { return null; })
     ]);
     var vinc = r[5], estV = vinc ? vinc.estado : 'pendiente';
+    var codigo = r[6];
     var nivel = r[0], cupo = r[1] || {}, ops = r[2] || [], ren = r[3] || [], prog = r[4] || [];
     var hoy = hoyISO();
     var abiertas = ops.filter(function (o) { return o.etapa !== 'ganada' && o.etapa !== 'perdida'; });
@@ -881,6 +946,7 @@
     ];
     t.innerHTML =
       (estV === 'pendiente' || estV === 'devuelto' ? '<div class="aviso-atencion"><span>' + (estV === 'devuelto' ? 'El equipo le pidió ajustar algo en su vinculación.' : 'Falta firmar su contrato con LPJ. Sin él no se pueden pedir cotizaciones formales.') + '</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Completar mi vinculación</button></div>' : '') +
+      tarjetaRuta(estV, cat, apro, ops) +
       '<div class="ini-cab">' +
         '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong><span>' + E(String(pctCom).replace('.', ',')) + ' % de la comisión</span>' +
           (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>' +
@@ -900,10 +966,17 @@
         '<div class="tarjeta ini-academia"><h3>Academia LPJ</h3><div class="barra-nivel"><span style="width:' + Math.max(3, pctAc) + '%"></span></div>' +
           (sig ? '<p>Siguiente lección <b>' + E(sig.nombre) + '</b><br><small>Nivel ' + sig.nivel + ', ' + E(sig.nivelNombre) + '</small></p><div class="acciones"><button type="button" class="btn btn-p" data-estudiar="' + E(sig.id) + '">Estudiar ahora</button> <button type="button" class="btn btn-t" data-ir="academia">Ver la ruta</button></div>'
                : '<p>Completó la ruta. Ya es Asesor experto LPJ.</p>') + '</div>' +
-      '</div>';
+      '</div>' + tarjetaKit(codigo);
     t.querySelectorAll('[data-preg]').forEach(function (b) { b.addEventListener('click', function () { preguntarChat(acciones[Number(b.getAttribute('data-preg'))][1]); }); });
     t.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { pestanaPortal(b.getAttribute('data-ir')); }); });
     t.querySelectorAll('[data-estudiar]').forEach(function (b) { b.addEventListener('click', function () { estudiar(b.getAttribute('data-estudiar')); }); });
+    t.querySelectorAll('[data-ruta]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-ruta'), i = v.indexOf(':'), tipo = v.slice(0, i), arg = v.slice(i + 1);
+        if (tipo === 'ir') pestanaPortal(arg); else if (tipo === 'est') estudiar(arg); else preguntarChat(arg);
+      });
+    });
+    activarKit(t, codigo);
   }
 
   function leccionNombre(id) { var n = null; (window.LPJ_ACADEMIA || []).forEach(function (x) { x.lecciones.forEach(function (l) { if (l[0] === id) n = { nombre: l[1], nivel: x.nivel }; }); }); return n; }

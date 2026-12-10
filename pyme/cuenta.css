@@ -307,3 +307,21 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 .badge.vinc-aprobado{background:#e7f6ec;color:#067647}
 .badge.vinc-firmado{background:#eef4ff;color:#3538cd}
 .badge.vinc-devuelto,.badge.vinc-pausado{background:#fef3f2;color:#b42318}
+/* Ruta de arranque y kit de venta del aliado */
+.ruta-arranque{border-left:4px solid #1644c8}
+.ruta-cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ruta-cab span{font-size:.85rem;color:var(--gris-texto)}
+.ruta-pasos{list-style:none;margin:8px 0 0;padding:0;counter-reset:paso}
+.ruta-pasos li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0 11px 38px;border-bottom:1px solid #eef0f4;position:relative;counter-increment:paso}
+.ruta-pasos li:last-child{border-bottom:0}
+.ruta-pasos li::before{content:counter(paso);position:absolute;left:0;top:12px;width:26px;height:26px;border-radius:50%;background:#e9edf3;color:#4a5568;font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+.ruta-pasos li.hecho::before{content:'✓';background:#e7f6ec;color:#1e8e4e}
+.ruta-pasos li.actual::before{background:#1644c8;color:#fff}
+.ruta-pasos li div{display:flex;flex-direction:column}.ruta-pasos small{font-size:.8rem;color:var(--gris-texto)}
+.ruta-pasos li.hecho b{color:var(--gris-texto)}
+.ruta-ok{font-size:.8rem;color:#1e8e4e;font-weight:600}
+.kit-enlace{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#f5f7fb;border-radius:8px;padding:10px 12px;margin:6px 0 14px}
+.kit-enlace code{font-size:.9rem;word-break:break-all;flex:1;min-width:200px}
+.kit-item{border-bottom:1px solid #eef0f4;padding:8px 0}.kit-item:last-child{border-bottom:0}
+.kit-item summary{cursor:pointer;font-weight:600;padding:4px 0}
+.kit-item p{font-size:.9rem;line-height:1.5;margin:6px 0 10px;background:#f5f7fb;border-radius:8px;padding:10px 12px}
+@media (max-width:600px){.ruta-pasos li{flex-direction:column;align-items:flex-start}}

@@ -7,6 +7,8 @@
   var GA4_ID = 'G-RY0FK68E51';   // Google Analytics 4, propiedad LPJ Consultores (cuenta de amparate)
   var LINKEDIN_ID = '10235074';   // LinkedIn Insight Tag, cuenta publicitaria La Prima Justa (513956278)
 
+  try { var mRef = location.search.match(/[?&]a=([a-z0-9]{3,24})(?:&|$)/i); if (mRef) localStorage.setItem('lpj_ref', JSON.stringify({ c: mRef[1].toLowerCase(), t: Date.now() })); } catch (e) { /* sin almacenamiento */ }
+
   var C = window.LPJ_CONFIG || {};
   if (!C.supabaseUrl || !C.supabaseKey || navigator.webdriver) return;
   if (/^(localhost|127\.)/.test(location.hostname)) return;

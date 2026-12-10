@@ -1023,6 +1023,18 @@
     if (bien.length) responderPregunta('Adjunté estos archivos: ' + bien.map(function (a) { return a.nombre; }).join(', ') + '.');
   }
 
+  // Enlace personal de un aliado (laprimajusta.co/?a=codigo): se recuerda 60 días para asignarle la solicitud.
+  function refAliado() {
+    try {
+      var m = location.search.match(/[?&]a=([a-z0-9]{3,24})(?:&|$)/i);
+      if (m) localStorage.setItem('lpj_ref', JSON.stringify({ c: m[1].toLowerCase(), t: Date.now() }));
+      var r = JSON.parse(localStorage.getItem('lpj_ref') || 'null');
+      if (r && r.c && Date.now() - r.t < 60 * 86400000) return r.c;
+    } catch (e) { /* sin almacenamiento */ }
+    return null;
+  }
+  refAliado();
+
   function contextoIA() {
     var c = {};
     ['tipo', 'actividad', 'actividadOtra', 'ciudad', 'inmueble', 'valorEdificio', 'valorContenidos', 'valorMercancias', 'valorElectronico', 'empleados', 'limiteRC', 'objetivo', 'ramo', 'vidaPersonas', 'vidaValor', 'vidaEdades', 'vidaPaga', 'vidaFamilia'].forEach(function (k) {
@@ -1033,6 +1045,7 @@
     if (estado.archivos.length) c.archivosAdjuntos = estado.archivos.map(function (a) { return a.tipo; });
     if (estado.enviado) c.solicitudEnviada = true;
     c.sesionIniciada = !!usuario;
+    if (!esAliado) { var ref = refAliado(); if (ref) c.refAliado = ref; }
     if (misDatosLpj) { c.esAliado = !!esAliado; c.polizasDelCliente = misDatosLpj.polizasDelCliente; c.pagosPendientesDelCliente = misDatosLpj.pagosPendientesDelCliente; }
     return c;
   }

@@ -408,6 +408,7 @@
       if (!j.ok) throw new Error(j.error || 'No se pudo completar.');
       return j;
     },
+    miCodigoAliado: async function () { exigir(); return revisar(await sb.rpc('mi_codigo_aliado')); },
     vinculacionesEquipo: async function () { exigir(); return revisar(await sb.rpc('vinculaciones_equipo')); },
     revisarVinculacion: async function (usuarioId, estado, nota) { exigir(); return revisar(await sb.rpc('revisar_vinculacion', { p_usuario: usuarioId, p_estado: estado, p_nota: nota || null })); },
     nivelAliado: async function (id) { exigir(); var r = revisar(await sb.rpc('nivel_aliado', id ? { p_usuario: id } : {})); return (r && r[0]) || null; },
