@@ -285,7 +285,10 @@
           esAliado = await L.esAliado();
           if (esAliado) {
             var nom = (perfil && perfil.nombre) || (u && u.user_metadata && u.user_metadata.nombre) || '';
-            L.avisarAsesor('Nuevo aliado inscrito — ' + nom, { Nombre: nom, Correo: (u && u.email) || '', Celular: (perfil && perfil.celular) || '', Comision: '60 %' });
+            try { await L.avisarAsesor('Nuevo aliado inscrito — ' + nom, { Nombre: nom, Correo: (u && u.email) || '', Celular: (perfil && perfil.celular) || '', Comision: '60 %' }); } catch (e) { /* el aviso no frena */ }
+            try { localStorage.removeItem('lpj_quiere_aliado'); } catch (e) { /* sin almacenamiento */ }
+            // Se recarga una vez para que el portal y el asesor IA arranquen ya como aliado.
+            location.replace(location.pathname + '#t=inicio'); location.reload(); return;
           }
         } catch (e) { /* el equipo lo activa en su panel */ }
       }
