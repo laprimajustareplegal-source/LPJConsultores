@@ -143,7 +143,7 @@
 
   // ---------- Oportunidades: cotizaciones del chat y CRM de aliados en un solo tablero ----------
   var ETAPAS_OPO = [['nueva', 'Nueva'], ['cotizando', 'Cotizando'], ['propuesta', 'Propuesta enviada'], ['negociacion', 'Negociación'], ['ganada', 'Emitida'], ['perdida', 'Perdida']];
-  var NOMBRE_OPO = { prospecto: 'Prospecto', diagnostico: 'Diagnóstico', cerrada: 'Cerrada' }; ETAPAS_OPO.forEach(function (e) { NOMBRE_OPO[e[0]] = e[1]; });
+  var NOMBRE_OPO = { prospecto: 'Prospecto', diagnostico: 'Diagnóstico', cerrada: 'Cerrada', seguimiento_terminado: 'Sin respuesta tras seguimiento' }; ETAPAS_OPO.forEach(function (e) { NOMBRE_OPO[e[0]] = e[1]; });
   async function verOportunidades() { vista('vOportunidades'); await pintarOportunidades(); }
   async function pintarOportunidades() {
     var cont = $('listaOpo'); cont.innerHTML = '<p class="nada">Cargando…</p>';

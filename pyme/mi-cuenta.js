@@ -357,7 +357,7 @@
   }
 
   // Cotizaciones que la persona le pidió a Justa en el chat (número LPJ, comparativo y en qué va).
-  var ETAPA_COT = { nueva: 'Recibida', cotizando: 'Cotizando con las aseguradoras', propuesta: 'Propuesta enviada', negociacion: 'En negociación', ganada: 'Emitida', perdida: 'Cerrada', cerrada: 'Cerrada' };
+  var ETAPA_COT = { nueva: 'Recibida', cotizando: 'Cotizando con las aseguradoras', propuesta: 'Propuesta enviada', negociacion: 'En negociación', ganada: 'Emitida', perdida: 'Cerrada', cerrada: 'Cerrada', seguimiento_terminado: 'Propuesta enviada' };
   async function pintarCotizacionesChat() {
     var c = $('cotChat'); if (!c) return;
     var cs = [];
