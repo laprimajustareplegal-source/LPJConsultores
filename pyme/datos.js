@@ -415,6 +415,9 @@
     miAcademiaOmitida: async function () { exigir(); return !!revisar(await sb.rpc('mi_academia_omitida')); },
     marcarAcademia: async function (omitir) { exigir(); return revisar(await sb.rpc('marcar_academia', { p_omitir: !!omitir })); },
     academiaEquipo: async function () { exigir(); return revisar(await sb.from('academia_progreso').select('usuario_id,leccion,mejor,aprobada,intentos,actualizado')); },
+    misCotizacionesChat: async function () { exigir(); return revisar(await sb.rpc('mis_cotizaciones_chat')) || []; },
+    oportunidadesEquipo: async function (dias) { exigir(); return revisar(await sb.rpc('oportunidades_equipo', { p_dias: dias || 180 })) || []; },
+    moverOportunidadChat: async function (numero, etapa, nota) { exigir(); return revisar(await sb.rpc('mover_oportunidad_chat', { p_numero: numero, p_etapa: etapa, p_nota: nota || null })); },
     noticiasAliados: async function (n) { exigir(); var q = sb.from('noticias_aliados').select('id,titulo,cuerpo,aseguradora,tipo,enlace,vence,publicada,creado').order('creado', { ascending: false }); if (n) q = q.limit(n); return revisar(await q); },
     guardarNoticia: async function (x) { exigir(); var d = { titulo: x.titulo, cuerpo: x.cuerpo, aseguradora: x.aseguradora || null, tipo: x.tipo || 'producto', enlace: x.enlace || null, vence: x.vence || null, publicada: x.publicada !== false };
       return revisar(x.id ? await sb.from('noticias_aliados').update(d).eq('id', x.id).select().single() : await sb.from('noticias_aliados').insert(d).select().single()); },

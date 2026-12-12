@@ -344,14 +344,30 @@
     if (!solicitudes.length) {
       t.innerHTML = esAliado
         ? '<div class="vacio">Aún no tiene solicitudes.<br><button type="button" class="btn btn-p" id="solPrimera">Cotizar para un cliente</button></div>'
-        : '<div class="vacio">Aún no tiene solicitudes.<br><a class="btn btn-p" href="./#cotizar">Cotizar un seguro</a></div>';
+        : '<div class="vacio">Aún no tiene solicitudes.<br><a class="btn btn-p" href="./#cotizar">Cotizar un seguro</a></div><div id="cotChat"></div>';
+      pintarCotizacionesChat();
       if (esAliado) $('solPrimera').addEventListener('click', function () { preguntarChat('Quiero cotizar para un cliente. Pregúntame lo que necesites.'); });
       return;
     }
-    t.innerHTML = '<div class="lista-sol">' + solicitudes.map(itemSolicitud).join('') + '</div>';
+    t.innerHTML = '<div class="lista-sol">' + solicitudes.map(itemSolicitud).join('') + '</div><div id="cotChat"></div>';
     t.querySelectorAll('.item-sol').forEach(function (b) {
       b.addEventListener('click', function () { location.hash = 's=' + b.getAttribute('data-id'); });
     });
+    pintarCotizacionesChat();
+  }
+
+  // Cotizaciones que la persona le pidió a Justa en el chat (número LPJ, comparativo y en qué va).
+  var ETAPA_COT = { nueva: 'Recibida', cotizando: 'Cotizando con las aseguradoras', propuesta: 'Propuesta enviada', negociacion: 'En negociación', ganada: 'Emitida', perdida: 'Cerrada', cerrada: 'Cerrada' };
+  async function pintarCotizacionesChat() {
+    var c = $('cotChat'); if (!c) return;
+    var cs = [];
+    try { cs = await L.misCotizacionesChat(); } catch (e) { cs = []; }
+    cs = cs.filter(function (x) { return ['cotizacion', 'mejora', 'renovacion'].indexOf(x.tipo) > -1; });
+    if (!cs.length) { c.innerHTML = ''; return; }
+    c.innerHTML = '<div class="tarjeta cot-chat"><h3>Cotizaciones pedidas a Justa</h3><p class="ayuda">Las que pidió en el chat. El comparativo tiene valores estimados; la cotización formal se la enviamos apenas la tengamos.</p>' +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Número</th><th>Seguro</th><th>Fecha</th><th>En qué va</th><th></th></tr></thead><tbody>' +
+      cs.map(function (x) { return '<tr><td><b>' + E(x.numero) + '</b></td><td>' + E(x.producto || '') + '</td><td>' + L.fecha(x.creado) + '</td><td>' + E(ETAPA_COT[x.etapa] || x.etapa || '') + '</td><td>' + (x.comparativo ? '<a class="enlace" href="' + E(x.comparativo) + '" target="_blank" rel="noopener">Ver comparativo</a>' : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div></div>';
   }
 
   // ---------- Detalle de solicitud ----------

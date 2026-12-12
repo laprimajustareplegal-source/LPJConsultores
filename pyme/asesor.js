@@ -34,6 +34,9 @@
     $('btnSalir2').addEventListener('click', salir);
     $('btnRecargar').addEventListener('click', function () { cargar(); });
     $('btnAliados').addEventListener('click', verAliados);
+    $('btnOportunidades').addEventListener('click', verOportunidades);
+    $('diasOpo').addEventListener('change', pintarOportunidades);
+    $('origenOpo').addEventListener('change', pintarOportunidades);
     if ($('btnHistorico')) $('btnHistorico').addEventListener('click', function () { historico(true); });
     $('btnFormularios').addEventListener('click', verFormularios);
     $('btnPreguntas').addEventListener('click', verPreguntas);
@@ -125,7 +128,8 @@
     ['vPanel', 'btnSalir', 'btnRecargar'].forEach(function (i) { ver(i, true); });
     try { esAdmin = await L.esAdmin(); } catch (e) { esAdmin = false; }
     ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones', 'btnMetricas'].forEach(function (i) { ver(i, esAdmin); });
-    ['btnSolicitudes', 'btnFormularios', 'btnPreguntas'].forEach(function (i) { ver(i, true); });
+    ['btnSolicitudes', 'btnFormularios', 'btnPreguntas', 'btnOportunidades'].forEach(function (i) { ver(i, true); });
+    if (location.hash === '#oportunidades') verOportunidades();
     if (location.hash === '#preguntas') verPreguntas();
     if (location.hash === '#aliados' && esAdmin) verAliados();
     await cargar();
@@ -134,7 +138,42 @@
 
   var esAdmin = false;
   function vista(id) {
-    ['vPanel', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas'].forEach(function (v) { ver(v, v === id); });
+    ['vPanel', 'vOportunidades', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas'].forEach(function (v) { ver(v, v === id); });
+  }
+
+  // ---------- Oportunidades: cotizaciones del chat y CRM de aliados en un solo tablero ----------
+  var ETAPAS_OPO = [['nueva', 'Nueva'], ['cotizando', 'Cotizando'], ['propuesta', 'Propuesta enviada'], ['negociacion', 'Negociación'], ['ganada', 'Emitida'], ['perdida', 'Perdida']];
+  var NOMBRE_OPO = { prospecto: 'Prospecto', diagnostico: 'Diagnóstico', cerrada: 'Cerrada' }; ETAPAS_OPO.forEach(function (e) { NOMBRE_OPO[e[0]] = e[1]; });
+  async function verOportunidades() { vista('vOportunidades'); await pintarOportunidades(); }
+  async function pintarOportunidades() {
+    var cont = $('listaOpo'); cont.innerHTML = '<p class="nada">Cargando…</p>';
+    var filas;
+    try { filas = await L.oportunidadesEquipo(Number($('diasOpo').value)); } catch (e) { cont.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    var org = $('origenOpo').value; if (org) filas = filas.filter(function (f) { return f.quien_tipo === org; });
+    var cuenta = {}; filas.forEach(function (f) { cuenta[f.etapa] = (cuenta[f.etapa] || 0) + 1; });
+    $('resumenOpo').innerHTML = '<div class="ini-kpis">' + [['Total', filas.length], ['Cotizando', (cuenta.cotizando || 0) + (cuenta.nueva || 0)], ['Propuesta o negociación', (cuenta.propuesta || 0) + (cuenta.negociacion || 0)], ['Emitidas', cuenta.ganada || 0]]
+      .map(function (k) { return '<div><span>' + k[0] + '</span><strong>' + k[1] + '</strong></div>'; }).join('') + '</div>';
+    if (!filas.length) { cont.innerHTML = '<div class="vacio">No hay oportunidades en ese periodo.</div>'; return; }
+    cont.innerHTML = '<div class="tarjeta"><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Fecha</th><th>Cliente o prospecto</th><th>Seguro</th><th>Origen</th><th>Etapa</th><th></th></tr></thead><tbody>' +
+      filas.map(function (f) {
+        var etapa = f.origen === 'chat'
+          ? '<select data-num="' + E(f.ref) + '">' + ETAPAS_OPO.map(function (e) { return '<option value="' + e[0] + '"' + (e[0] === f.etapa ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + (NOMBRE_OPO[f.etapa] && !ETAPAS_OPO.some(function (e) { return e[0] === f.etapa; }) ? '<option selected>' + E(NOMBRE_OPO[f.etapa]) + '</option>' : '') + '</select>'
+          : E(NOMBRE_OPO[f.etapa] || f.etapa);
+        return '<tr><td>' + L.fecha(f.creado) + (f.origen === 'chat' ? '<br><span class="ayuda">' + E(f.ref) + '</span>' : '') + '</td>' +
+          '<td><b>' + E(f.cliente || 'Sin nombre') + '</b>' + (f.contacto ? '<br><span class="ayuda">' + E(f.contacto) + '</span>' : '') + '</td>' +
+          '<td>' + E(f.producto || '') + '</td>' +
+          '<td>' + E(f.quien_tipo) + (f.quien ? '<br><span class="ayuda">' + E(f.quien) + '</span>' : '') + '</td>' +
+          '<td>' + etapa + (f.nota ? '<br><span class="ayuda">' + E(f.nota) + '</span>' : '') + '</td>' +
+          '<td>' + (f.comparativo ? '<a class="enlace" href="' + E(f.comparativo) + '" target="_blank" rel="noopener">Comparativo</a>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div><div class="msg" id="msgOpo"></div></div>';
+    cont.querySelectorAll('select[data-num]').forEach(function (s) {
+      s.addEventListener('change', async function () {
+        s.disabled = true;
+        try { await L.moverOportunidadChat(s.getAttribute('data-num'), s.value); $('msgOpo').textContent = 'Etapa actualizada.'; }
+        catch (e) { $('msgOpo').textContent = L.error(e); }
+        s.disabled = false;
+      });
+    });
   }
 
   async function verAliados() {

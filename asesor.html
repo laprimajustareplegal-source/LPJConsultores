@@ -18,6 +18,7 @@
   <div class="cab-acc">
     <button class="btn btn-s oculto" id="btnResumen" type="button">Resumen</button>
     <button class="btn btn-s oculto" id="btnSolicitudes" type="button">Solicitudes</button>
+    <button class="btn btn-s oculto" id="btnOportunidades" type="button">Oportunidades</button>
     <button class="btn btn-s oculto" id="btnAliados" type="button">Aliados</button>
     <button class="btn btn-s oculto" id="btnFormularios" type="button">Formularios</button>
     <button class="btn btn-s oculto" id="btnPreguntas" type="button">Preguntas</button>
@@ -68,6 +69,16 @@
       </form>
     </div>
     <div id="listaEquipo"></div>
+  </section>
+  <section class="oculto" id="vOportunidades">
+    <div class="tarjeta">
+      <h3>Oportunidades</h3>
+      <p class="ayuda">Todas las cotizaciones que entran por Justa (clientes con cuenta, prospectos de la web y aliados) y los negocios que los aliados registran en su CRM. Mueva cada una de etapa a medida que avanza.</p>
+      <div class="fila2"><label>Periodo<select id="diasOpo"><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="180" selected>Últimos 6 meses</option><option value="365">Último año</option></select></label>
+        <label>Origen<select id="origenOpo"><option value="">Todos</option><option value="prospecto sin cuenta">Prospectos sin cuenta</option><option value="cliente con cuenta">Clientes con cuenta</option><option value="aliado">Aliados</option><option value="referido de aliado">Referidos de aliados</option><option value="aliado (su CRM)">CRM de aliados</option></select></label></div>
+      <div id="resumenOpo"></div>
+    </div>
+    <div id="listaOpo"></div>
   </section>
   <section class="oculto" id="vAliados">
     <div class="tarjeta" id="tVinculaciones">
@@ -170,8 +181,8 @@
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
 <script src="pyme/academia-catalogo.js?v=1"></script>
-<script src="pyme/datos.js?v=20261210f"></script>
-<script src="pyme/asesor.js?v=20261210f"></script>
+<script src="pyme/datos.js?v=20261212a"></script>
+<script src="pyme/asesor.js?v=20261212a"></script>
 <script src="pyme/chat-flotante.js?v=20261210d"></script>
 <script src="pyme/chat-pyme.js?v=20261210d"></script>
 </body>
