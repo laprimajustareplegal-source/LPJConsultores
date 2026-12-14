@@ -126,3 +126,11 @@ alter table public.cotizaciones_autos add column if not exists pendiente boolean
 alter table public.cotizaciones_autos add column if not exists correo_completa boolean;
 create index if not exists cotizaciones_autos_pendiente on public.cotizaciones_autos (creado) where pendiente;
 create index if not exists cotizaciones_autos_placa on public.cotizaciones_autos (placa, creado desc);
+
+-- 5) Cada 5 minutos Supabase llama al servidor para terminar las cotizaciones con aseguradoras pendientes
+--    (el plan gratuito de Vercel solo permite tareas diarias). Si la cotización en línea está apagada, el servidor no hace nada.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.unschedule(jobid) from cron.job where jobname = 'lpj-autos-pendientes';
+select cron.schedule('lpj-autos-pendientes', '*/5 * * * *',
+  $$select net.http_post(url := 'https://lpj-consultores.vercel.app/api/autos-pendientes', headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb)$$);
