@@ -16,6 +16,9 @@ create table if not exists public.cotizaciones_autos (
   celular text check (char_length(celular) <= 20),
   correo text check (char_length(correo) <= 120),
   autoriza_datos boolean,                                                -- visitante sin cuenta: aceptó la política de datos
+  runers_id uuid,                                                        -- número de la cotización en runers
+  pendiente boolean not null default false,                              -- quedaron aseguradoras por responder; el cron manda la completa
+  correo_completa boolean,                                               -- se envió por correo la cotización completa
   -- Vehículo (lo devuelve runers por la placa o lo dice la persona)
   ciudad text check (char_length(ciudad) <= 60),
   marca text, linea text, modelo int check (modelo between 1950 and 2100), clase text, fasecolda text, valor_asegurado numeric(14, 0),
@@ -116,3 +119,10 @@ revoke all on function public.tomar_turno_runers(int) from public, anon, authent
 revoke all on function public.soltar_turno_runers() from public, anon, authenticated;
 grant execute on function public.tomar_turno_runers(int) to service_role;
 grant execute on function public.soltar_turno_runers() to service_role;
+
+-- Columnas nuevas si la tabla ya existía (idempotente)
+alter table public.cotizaciones_autos add column if not exists runers_id uuid;
+alter table public.cotizaciones_autos add column if not exists pendiente boolean not null default false;
+alter table public.cotizaciones_autos add column if not exists correo_completa boolean;
+create index if not exists cotizaciones_autos_pendiente on public.cotizaciones_autos (creado) where pendiente;
+create index if not exists cotizaciones_autos_placa on public.cotizaciones_autos (placa, creado desc);
