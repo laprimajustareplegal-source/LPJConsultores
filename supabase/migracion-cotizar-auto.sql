@@ -15,6 +15,7 @@ create table if not exists public.cotizaciones_autos (
   nombre text check (char_length(nombre) <= 120),
   celular text check (char_length(celular) <= 20),
   correo text check (char_length(correo) <= 120),
+  autoriza_datos boolean,                                                -- visitante sin cuenta: aceptó la política de datos
   -- Vehículo (lo devuelve runers por la placa o lo dice la persona)
   ciudad text check (char_length(ciudad) <= 60),
   marca text, linea text, modelo int check (modelo between 1950 and 2100), clase text, fasecolda text, valor_asegurado numeric(14, 0),
