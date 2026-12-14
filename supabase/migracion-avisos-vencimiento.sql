@@ -21,17 +21,21 @@ insert into public.parametros_aliados (clave, valor)
 select 'avisos_vencimiento', 0
 where not exists (select 1 from public.parametros_aliados where clave = 'avisos_vencimiento');
 
+-- Al cliente solo se le escribe si es directo de LPJ (aliado = DIRECTOS en LevelUp) o si es de un aliado con cuenta en la plataforma
+-- (aliados.levelup_nombre igual al comercial de LevelUp). Los clientes de intermediarios sin cuenta no reciben correo de LPJ.
+drop function if exists public.vencimientos_por_avisar(int);
 -- Pólizas renovables que vencen en los próximos p_dias y no tienen aviso enviado, con el correo del cliente y el aliado dueño.
 create or replace function public.vencimientos_por_avisar(p_dias int default 30)
 returns table (id_poliza bigint, numero text, aseguradora text, ramo text, tomador text, placa text, hasta date, dias int,
                correo_cliente text, nombre_cliente text, aliado_usuario uuid, aliado_nombre text,
-               aviso_aliado boolean, aviso_cliente boolean)
+               aviso_aliado boolean, aviso_cliente boolean, es_directo boolean)
 language sql stable security definer set search_path = '' as $$
   select p.id_poliza, p.numero, p.aseguradora, p.ramo, p.tomador, p.placa, p.hasta, (p.hasta - current_date)::int,
          nullif(lower(trim(c.email)), ''), coalesce(nullif(c.nombre, ''), p.tomador),
          a.usuario_id, a.nombre,
          exists (select 1 from public.avisos_vencimiento v where v.id_poliza = p.id_poliza and v.hasta = p.hasta and v.destinatario = 'aliado'),
-         exists (select 1 from public.avisos_vencimiento v where v.id_poliza = p.id_poliza and v.hasta = p.hasta and v.destinatario = 'cliente')
+         exists (select 1 from public.avisos_vencimiento v where v.id_poliza = p.id_poliza and v.hasta = p.hasta and v.destinatario = 'cliente'),
+         upper(trim(coalesce(p.aliado, ''))) = 'DIRECTOS'
   from public.lu_polizas p
   left join public.lu_clientes c on c.id_cliente = p.id_cliente
   left join lateral (
