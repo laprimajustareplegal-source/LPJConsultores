@@ -821,7 +821,7 @@
   var ESTADO_VINC = {
     pendiente: ['Por completar', 'Complete sus datos, cargue sus documentos y firme el contrato aquí mismo. Toma unos 10 minutos.'],
     devuelto: ['Por corregir', 'El equipo de LPJ le pidió ajustar algo antes de aprobar su vinculación.'],
-    firmado: ['Firmado, en revisión', 'Su contrato quedó firmado. El equipo revisa sus documentos y le confirma la aprobación. Ya puede pedir cotizaciones formales.'],
+    firmado: ['Firmado, en revisión', 'Su contrato quedó firmado. El equipo revisa sus documentos y le confirma la aprobación en máximo 2 días hábiles. Mientras tanto puede pedir cotizaciones formales para 2 clientes (varios ramos del mismo cliente cuentan como uno), y al aprobarse queda con el cupo completo.'],
     aprobado: ['Aprobado', 'Su vinculación con LPJ está aprobada.'],
     pausado: ['En pausa', 'Su cuenta de aliado está en pausa. Escríbale al equipo de LPJ para reactivarla.']
   };
@@ -1221,7 +1221,8 @@
       '<p class="ayuda">Lo que llega antes de las 2:30 p. m. se atiende el mismo día hábil. Lo que depende de la aseguradora sigue sus tiempos, y aquí le mostramos el avance.</p></div>' : '';
     var MOT = { sin_cupo: 'Ya usó las cotizaciones formales de este mes. Con cada póliza emitida se le abren 10 más.',
       rojo_sin_documentos: 'Su emisión va por debajo del 5 %: sus cotizaciones formales necesitan los documentos del cliente (SARLAFT firmado, RUT o cédula y póliza actual).',
-      resultados_pendientes: 'Tiene ' + (ctl && ctl.vencidas_sin_resultado) + ' cotizaciones de más de 30 días sin resultado. Actualícelas en Mis negocios (emitió, perdió o sigue) para volver a pedir cotizaciones formales.' };
+      resultados_pendientes: 'Tiene ' + (ctl && ctl.vencidas_sin_resultado) + ' cotizaciones de más de 30 días sin resultado. Actualícelas en Mis negocios (emitió, perdió o sigue) para volver a pedir cotizaciones formales.',
+      por_aprobar: 'Ya pidió cotizaciones formales para 2 clientes, el límite mientras aprobamos su vinculación. A esos mismos clientes les puede seguir cotizando otros ramos. Con la aprobación, en máximo 2 días hábiles, queda con el cupo completo.' };
     var mot = ctl ? (ctl.motivos || []).filter(function (x) { return MOT[x]; }) : [];
     var avisoCtl = mot.length && !ctl.excepcion_hasta ? '<div class="tarjeta aviso-control"><h3>Sus cotizaciones formales están en pausa</h3><ul>' + mot.map(function (x) { return '<li>' + E(MOT[x]) + '</li>'; }).join('') + '</ul><p class="ayuda">Los valores estimados de Justa siguen ilimitados. Las solicitudes de quienes emiten se atienden primero.</p></div>' : '';
     t.innerHTML = avisoCtl + nivelHtml + velHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
