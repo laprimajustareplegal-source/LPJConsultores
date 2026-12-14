@@ -134,3 +134,6 @@ create extension if not exists pg_net;
 select cron.unschedule(jobid) from cron.job where jobname = 'lpj-autos-pendientes';
 select cron.schedule('lpj-autos-pendientes', '*/5 * * * *',
   $$select net.http_post(url := 'https://lpj-consultores.vercel.app/api/autos-pendientes', headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb)$$);
+
+-- 6) Estimados por aseguradora que completan el comparativo (las que runers no cotizó)
+alter table public.cotizaciones_autos add column if not exists estimados jsonb;
