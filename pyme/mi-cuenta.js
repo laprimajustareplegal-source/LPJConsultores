@@ -5,6 +5,7 @@
   var L = window.LPJ;
   var E = L.escapar;
   var usuario = null, perfil = null, solicitudes = [], saliendo = false, errorCarga = '';
+  var NOTICIAS_ALIADOS = false;   // noticias apagadas por ahora en el portal del aliado (15/12/2026); true para mostrarlas
   var acadOmitida = false;   // el aliado eligió no hacer la Academia (ya sabe de seguros)
   var esAliado = false, esEquipo = false, clienteDocs = '';   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
 
@@ -274,7 +275,7 @@
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
     ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado);
     ver('tabInicio', esAliado); ver('tabAcademia', esAliado); ver('tabVinculacion', esAliado);
-    ver('tabAsesor', esAliado); ver('tabNoticias', esAliado);
+    ver('tabAsesor', esAliado); ver('tabNoticias', esAliado && NOTICIAS_ALIADOS);
     if (esAliado) chatEnPortal(); else chatFlotante();
     document.body.classList.toggle('portal-aliado', !!esAliado);
   }
@@ -1026,7 +1027,7 @@
       L.misOportunidades().catch(function () { return []; }), L.renovacionesAliado(45).catch(function () { return []; }),
       L.academiaProgreso().catch(function () { return []; }), L.vinculacion().catch(function () { return null; }),
       L.miCodigoAliado().catch(function () { return null; }),
-      L.miAcademiaOmitida().catch(function () { return false; }), L.noticiasAliados(3).catch(function () { return []; })
+      L.miAcademiaOmitida().catch(function () { return false; }), (NOTICIAS_ALIADOS ? L.noticiasAliados(3).catch(function () { return []; }) : Promise.resolve([]))
     ]);
     acadOmitida = !!r[7];
     var noticias = r[8] || [];
