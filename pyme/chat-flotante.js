@@ -29,7 +29,7 @@
         '<div class="pc-mensajes" id="pcMensajes" aria-live="polite"></div>' +
         '<form class="pc-entrada" id="pcForm" autocomplete="off"><input type="text" id="pcInput" placeholder="Escriba su pregunta" aria-label="Mensaje" maxlength="2000">' +
         '<button type="submit" id="pcEnviar" aria-label="Enviar">' + envio + '</button></form>' +
-        '<div class="pc-nota pc-privacidad">Guardamos esta conversación para atenderle mejor. <a href="politica-datos.html" target="_blank" rel="noopener">Política de datos</a></div>' +
+        '<div class="pc-nota pc-privacidad">Guardamos esta conversación para atenderle mejor. <a href="' + ((/[?&]aliado=1/.test(location.search) || /aliados\.html$/.test(location.pathname) || document.body.classList.contains('portal-aliado')) ? 'politica-datos-aliados.html' : 'politica-datos.html') + '" target="_blank" rel="noopener">Política de datos</a></div>' +
       '</div>';
     document.body.appendChild(caja);
 

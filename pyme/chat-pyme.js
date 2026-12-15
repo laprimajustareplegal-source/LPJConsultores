@@ -153,6 +153,11 @@
   var botPendientes = 0, reintento = null;
   var abiertas = [], huellaCuenta = '';      // solicitudes en curso del cliente (se cargan en segundo plano)
   var esAliado = false;   // los aliados cotizan para sus clientes
+  // Aliados (portal, página de aliados o entrada ?aliado=1) ven la política de datos para aliados; los demás, la de clientes.
+  function politicaDatos() {
+    var ali = esAliado || /[?&]aliado=1/.test(location.search) || /aliados\.html$/.test(location.pathname) || document.body.classList.contains('portal-aliado');
+    return ali ? '<a href="politica-datos-aliados.html" target="_blank" rel="noopener">política de datos para aliados</a>' : '<a href="politica-datos.html" target="_blank" rel="noopener">política de datos para clientes</a>';
+  }
   var adjuntosChat = [];  // archivos que la persona cargó con el clip: se envían con la solicitud que registre Justa
 
   function $(id) { return document.getElementById(id); }
@@ -608,7 +613,7 @@
     var f = document.createElement('form');
     f.className = 'pc-form';
     f.noValidate = true;
-    var autoriza = '<label class="pc-check"><input type="checkbox" name="autoriza"> Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a> de LPJ Consultores.</label>';
+    var autoriza = '<label class="pc-check"><input type="checkbox" name="autoriza"> Autorizo el tratamiento de mis datos según la ' + politicaDatos() + ' de LPJ Consultores.</label>';
     var html = '';
     if (modo === 'sesion' && esAliado) {
       html = '<p class="pc-form-titulo">Cuenta de aliado (' + LPJ.escapar(usuario.email) + '). Escriba los datos de su cliente.</p>' +
@@ -852,7 +857,7 @@
     function pasoCorreo() {
       f.innerHTML = '<p class="pc-form-titulo">Ingrese o cree su cuenta</p>' +
         campo('Correo', 'correo', 'email', { auto: 'email', ancho: true }) +
-        '<label class="pc-check"><input type="checkbox" name="autoriza"> <span>Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a> de LPJ Consultores.</span></label>' +
+        '<label class="pc-check"><input type="checkbox" name="autoriza"> <span>Autorizo el tratamiento de mis datos según la ' + politicaDatos() + ' de LPJ Consultores.</span></label>' +
         '<div class="pc-error" role="alert"></div><button type="submit" class="pc-chip principal">Enviarme el código</button>';
       if (correo) f.elements.correo.value = correo;
       setTimeout(function () { f.elements.correo.focus(); }, 30);

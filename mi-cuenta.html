@@ -48,7 +48,7 @@
       </div>
       <label>Correo<input type="email" name="correo" autocomplete="email" maxlength="120"></label>
       <label>Contraseña (mínimo 8 caracteres)<input type="password" name="clave" autocomplete="new-password"></label>
-      <label class="check"><input type="checkbox" name="autoriza"> <span>Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos</a> de LPJ Consultores.</span></label>
+      <label class="check"><input type="checkbox" name="autoriza"> <span>Autorizo el tratamiento de mis datos según la <a href="politica-datos.html" target="_blank" rel="noopener">política de datos para clientes</a> de LPJ Consultores.</span></label>
       <div class="msg" role="alert"></div>
       <button class="btn btn-p" type="submit">Crear cuenta</button>
     </form>
@@ -161,8 +161,8 @@
 <script src="pyme/academia-catalogo.js?v=1"></script>
 <script src="pyme/datos.js?v=20261212a"></script>
 <script src="pyme/mi-cuenta.js?v=20261213a"></script>
-<script src="pyme/chat-flotante.js?v=20261210d"></script>
-<script src="pyme/chat-pyme.js?v=20261210d"></script>
+<script src="pyme/chat-flotante.js?v=20261215a"></script>
+<script src="pyme/chat-pyme.js?v=20261215a"></script>
 <script>
 (function () {
   // Entrada de aliados: mi-cuenta.html?aliado=1 (misma cuenta; el asesor la activa como aliado)
@@ -170,6 +170,8 @@
   document.title = 'Portal de aliados — LPJ Consultores';
   var h = document.getElementById('ingresoTitulo'), p = document.getElementById('ingresoTexto');
   if (h) h.textContent = 'Portal de aliados';
+  // La autorización de datos de quien entra como aliado es la de la política para aliados
+  Array.prototype.forEach.call(document.querySelectorAll('a[href="politica-datos.html"]'), function (x) { x.href = 'politica-datos-aliados.html'; x.textContent = 'política de datos para aliados'; });
   if (p) { p.style.textAlign = 'justify'; p.style.hyphens = 'auto'; }
   if (p) p.textContent = 'Cotice para sus clientes, siga cada negocio y vea sus comisiones por póliza. Si es nuevo, cree su cuenta y complete en línea su vinculación, con datos, documentos y firma del contrato.';
 })();
