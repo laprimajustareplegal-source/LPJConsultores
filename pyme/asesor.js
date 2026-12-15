@@ -43,6 +43,10 @@
     $('btnComisiones').addEventListener('click', verComisionesRamo);
     $('btnMetricas').addEventListener('click', verMetricas);
     $('diasMetricas').addEventListener('change', pintarMetricas);
+    $('btnUsuarios').addEventListener('click', verUsuarios);
+    $('filtroUsuarios').addEventListener('change', pintarListaUsuarios);
+    $('buscarUsuarios').addEventListener('input', pintarListaUsuarios);
+    $('btnCsvUsuarios').addEventListener('click', csvUsuarios);
     $('fNuevoFormulario').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var f = ev.target, a = f.archivo.files && f.archivo.files[0], b = f.querySelector('[type=submit]');
@@ -127,18 +131,19 @@
     if (!(await L.esAsesor())) { ver('vSinPermiso', true); ver('btnSalir', true); return; }
     ['vPanel', 'btnSalir', 'btnRecargar'].forEach(function (i) { ver(i, true); });
     try { esAdmin = await L.esAdmin(); } catch (e) { esAdmin = false; }
-    ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones', 'btnMetricas'].forEach(function (i) { ver(i, esAdmin); });
+    ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones', 'btnMetricas', 'btnUsuarios'].forEach(function (i) { ver(i, esAdmin); });
     ['btnSolicitudes', 'btnFormularios', 'btnPreguntas', 'btnOportunidades'].forEach(function (i) { ver(i, true); });
     if (location.hash === '#oportunidades') verOportunidades();
     if (location.hash === '#preguntas') verPreguntas();
     if (location.hash === '#aliados' && esAdmin) verAliados();
+    if (location.hash === '#usuarios' && esAdmin) verUsuarios();
     await cargar();
     window.setInterval(refrescarLista, 90000);
   }
 
   var esAdmin = false;
   function vista(id) {
-    ['vPanel', 'vOportunidades', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas'].forEach(function (v) { ver(v, v === id); });
+    ['vPanel', 'vOportunidades', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas', 'vUsuarios'].forEach(function (v) { ver(v, v === id); });
   }
 
   // ---------- Oportunidades: cotizaciones del chat y CRM de aliados en un solo tablero ----------
@@ -377,6 +382,94 @@
       ((m.productos || []).length ? tabla(['Producto tocado en el menú o los botones', 'Clics'], m.productos.map(function (p) { return '<tr><td>' + E(p.producto) + '</td><td class="num">' + num(p.clics) + '</td></tr>'; })) : '') + '</div>';
   }
 
+  // ---------- Usuarios de la plataforma (administrador) ----------
+  var estUsu = null;
+  var TIPO_USU = { cliente: 'Cliente', aliado: 'Aliado', aliado_sin_activar: 'Aliado sin activar', equipo: 'Equipo' };
+  var REG_USU = { sin_confirmar_correo: 'No confirmó el correo', nunca_ingreso: 'Nunca ingresó', perfil_incompleto: 'Perfil incompleto', completo: 'Completo' };
+  var VIN_USU = { pendiente: 'Vinculación en curso', firmado: 'Firmó, por aprobar', aprobado: 'Habilitado', devuelto: 'Devuelto', pausado: 'Pausado' };
+  async function verUsuarios() {
+    vista('vUsuarios'); $('cuerpoUsuarios').innerHTML = '<p class="nada">Cargando…</p>';
+    try { estUsu = await L.estadisticasUsuarios(); } catch (e) { $('cuerpoUsuarios').innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    pintarListaUsuarios();
+  }
+  function filtrarUsuarios() {
+    var f = $('filtroUsuarios').value, q = $('buscarUsuarios').value.trim().toLowerCase();
+    return ((estUsu && estUsu.usuarios) || []).filter(function (u) {
+      if (f === 'sin_terminar' && u.registro === 'completo') return false;
+      else if (f === 'por_aprobar' && !(u.tipo === 'aliado' && u.vinculacion === 'firmado')) return false;
+      else if (f === 'habilitado' && !(u.tipo === 'aliado' && u.vinculacion === 'aprobado')) return false;
+      else if (f === 'levelup' && !u.levelup) return false;
+      else if (f === 'aliado_nuevo' && !(u.tipo === 'aliado' && u.origen !== 'levelup')) return false;
+      else if (f === 'aliado_anterior' && !(u.tipo === 'aliado' && u.origen === 'levelup')) return false;
+      else if (TIPO_USU[f] && u.tipo !== f) return false;
+      return !q || [u.nombre, u.correo, u.empresa].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function estadoUsu(u) {
+    if (u.tipo === 'aliado') return (u.vinculacion ? VIN_USU[u.vinculacion] || u.vinculacion : 'No ha empezado la vinculación');
+    if (u.tipo === 'aliado_sin_activar') return 'Se inscribió como aliado, falta entrar y activar';
+    if (u.tipo === 'equipo') return u.rol_equipo === 'admin' ? 'Administrador' : 'Equipo';
+    return u.solicitudes ? u.solicitudes + ' solicitud' + (u.solicitudes === 1 ? '' : 'es') : 'Sin solicitudes';
+  }
+  function pintarListaUsuarios() {
+    if (!estUsu) return;
+    var r = estUsu.resumen || {}, num = function (n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+    var cifra = function (t, n, nota) { return '<div><span>' + E(t) + '</span><strong>' + num(n) + (nota ? ' <small>' + E(nota) + '</small>' : '') + '</strong></div>'; };
+    var lista = filtrarUsuarios();
+    var html = '<div class="tarjeta"><h3>Todas las cuentas</h3><div class="resumen-cartera">' +
+      cifra('Cuentas creadas', r.cuentas) + cifra('Nuevas en 7 días', r.nuevas_7_dias) + cifra('Nuevas en 30 días', r.nuevas_30_dias) + cifra('Ingresaron en 30 días', r.activas_30_dias) +
+      cifra('No confirmaron el correo', r.sin_confirmar_correo) + cifra('Nunca ingresaron', r.nunca_ingreso) + cifra('Perfil incompleto', r.perfil_incompleto) + '</div></div>' +
+      '<div class="tarjeta"><h3>Clientes y equipo</h3><div class="resumen-cartera">' +
+      cifra('Clientes con cuenta', r.clientes) + cifra('Con alguna solicitud', r.clientes_con_solicitud) + cifra('Enlazados con LevelUp', r.clientes_en_levelup) + cifra('Equipo', r.equipo) + '</div></div>' +
+      '<div class="tarjeta"><h3>Aliados</h3><div class="resumen-cartera">' +
+      cifra('Aliados con cuenta', r.aliados) + cifra('Nuevos (se inscribieron en la página)', r.aliados_nuevos) + cifra('Ya trabajaban con LPJ (LevelUp)', r.aliados_de_levelup) + cifra('Inscritos sin activar', r.aliados_sin_activar) + cifra('No han empezado la vinculación', r.aliados_sin_iniciar_vinculacion) +
+      cifra('Vinculación en curso', r.aliados_pendientes) + cifra('Firmaron, por aprobar', r.aliados_firmados_por_aprobar) + cifra('Perfil habilitado', r.aliados_habilitados) +
+      cifra('Devueltos', r.aliados_devueltos) + cifra('Pausados', r.aliados_pausados) + cifra('Enlazados con LevelUp', r.aliados_enlazados_levelup) + cifra('Con alguna solicitud', r.aliados_con_solicitud) + '</div>' +
+      '<h3>Aliados que ya están en LevelUp (Broker UP)</h3><div class="resumen-cartera">' +
+      cifra('Aliados en LevelUp', r.levelup_aliados) + cifra('Con pólizas vigentes', r.levelup_aliados_con_vigentes) + cifra('Correo cargado para habilitarlos', r.preaprobados) + cifra('Ya crearon su cuenta y quedaron habilitados', r.preaprobados_habilitados) + cifra('Ya tienen cuenta en la plataforma', r.levelup_aliados_con_cuenta) + '</div></div>' +
+      '<div class="tarjeta"><h3>' + num(lista.length) + ' cuenta' + (lista.length === 1 ? '' : 's') + '</h3><div class="tabla-scroll"><table class="tabla"><thead><tr><th>Nombre</th><th>Tipo</th><th>Registro</th><th>Estado</th><th>LevelUp</th><th>Creada</th><th>Último ingreso</th></tr></thead><tbody>' +
+      (lista.length ? lista.map(function (u) {
+        return '<tr><td><b>' + E(u.nombre || '—') + '</b><br><small>' + E(u.correo || '') + (u.celular ? ' · ' + E(u.celular) : '') + (u.empresa ? ' · ' + E(u.empresa) : '') + '</small></td>' +
+          '<td>' + E(TIPO_USU[u.tipo] || u.tipo) + (u.tipo === 'aliado' ? '<br><small>' + (u.origen === 'levelup' ? 'Ya trabajaba con LPJ' : 'Nuevo') + '</small>' : '') + '</td><td>' + E(REG_USU[u.registro] || u.registro) + '</td><td>' + E(estadoUsu(u)) + '</td>' +
+          '<td>' + E(u.levelup || '—') + '</td><td>' + E(L.fecha(u.creado)) + '</td><td>' + E(u.ultimo_ingreso ? L.fecha(u.ultimo_ingreso) : 'Nunca') + '</td></tr>';
+      }).join('') : '<tr><td colspan="7">No hay cuentas con ese filtro.</td></tr>') + '</tbody></table></div></div>';
+    var lu = estUsu.levelup_aliados || [];
+    if (lu.length) html += '<div class="tarjeta"><h3>Aliados de LevelUp y su cuenta en la plataforma</h3><p class="ayuda">Intermediarios que aparecen como aliado en las pólizas de LevelUp. Para que su perfil se habilite solo, cargue abajo el correo que tienen registrado en LevelUp; deben crear su cuenta con ese mismo correo.</p>' +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Aliado en LevelUp</th><th class="num">Pólizas</th><th class="num">Vigentes</th><th class="num">Prima vigente</th><th>Correo cargado</th><th>En la plataforma</th></tr></thead><tbody>' +
+      lu.map(function (a) { return '<tr><td>' + E(a.nombre) + '</td><td class="num">' + num(a.polizas) + '</td><td class="num">' + num(a.vigentes) + '</td><td class="num">' + E(L.pesos(a.prima_vigente)) + '</td><td>' + E(a.correo_cargado || 'Falta') + '</td><td>' + (a.con_cuenta ? 'Habilitado' : 'Sin cuenta') + '</td></tr>'; }).join('') +
+      '</tbody></table></div></div>';
+    var pre = estUsu.preaprobados || [];
+    html += '<div class="tarjeta"><h3>Habilitar aliados que ya trabajan con LPJ</h3>' +
+      '<p class="ayuda">Pegue una fila por aliado con el correo que tiene registrado en LevelUp y su nombre de aliado tal como aparece en LevelUp, separados por punto y coma (también puede agregar nombre de la persona y celular). Ejemplo<br><code>correo@dominio.com; NOMBRE DEL ALIADO EN LEVELUP; Nombre Apellido; 3001234567</code><br>Cuando ese aliado cree su cuenta en laprimajusta.co con ese correo y lo confirme, su perfil queda habilitado y enlazado con sus pólizas de LevelUp. No se le envía ningún correo. Los aliados nuevos, que no están en LevelUp, siguen la inscripción y vinculación normal.</p>' +
+      '<form class="form" id="fPreaprobados" novalidate><textarea name="filas" rows="5" style="width:100%"></textarea><div class="acciones"><button class="btn btn-s" type="submit">Guardar lista</button></div><div class="msg"></div></form>' +
+      (pre.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Correo en LevelUp</th><th>Aliado en LevelUp</th><th>Nombre</th><th>Estado</th></tr></thead><tbody>' +
+        pre.map(function (x) { return '<tr><td>' + E(x.correo) + '</td><td>' + E(x.levelup_nombre) + '</td><td>' + E(x.nombre || '—') + '</td><td>' +
+          (x.activado_en ? 'Habilitado el ' + E(L.fecha(x.activado_en)) : x.confirmo_correo ? 'Cuenta confirmada, se habilita al entrar' : x.tiene_cuenta ? 'Creó la cuenta, falta confirmar el correo' : 'Aún no crea su cuenta') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="nada">Todavía no hay aliados de LevelUp cargados.</p>') + '</div>';
+    $('cuerpoUsuarios').innerHTML = html;
+    $('fPreaprobados').addEventListener('submit', async function (ev) {
+      ev.preventDefault(); var f = ev.target, malas = [];
+      var filas = f.filas.value.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+        var c = l.split(/[;\t]/).map(function (x) { return x.trim(); });
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c[0] || '') || !c[1]) { malas.push(l); return null; }
+        return { correo: c[0].toLowerCase(), levelup_nombre: c[1], nombre: c[2] || '', celular: c[3] || '' };
+      }).filter(Boolean);
+      if (malas.length) return mensaje(f, 'Revise estas filas (correo; nombre en LevelUp) ' + malas.slice(0, 3).join(' | '));
+      if (!filas.length) return mensaje(f, 'Pegue al menos una fila.');
+      try { var r = await L.guardarAliadosPreaprobados(filas); mensaje(f, 'Guardados ' + r.guardados + '. Habilitados de una vez (ya tenían cuenta) ' + r.habilitados_ya + '.', true); setTimeout(verUsuarios, 1200); }
+      catch (e) { mensaje(f, L.error(e)); }
+    });
+  }
+  function csvUsuarios() {
+    if (!estUsu) return;
+    var c = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var filas = [['Nombre', 'Correo', 'Celular', 'Empresa', 'Tipo', 'Registro', 'Estado', 'LevelUp', 'Solicitudes', 'Chats', 'Creada', 'Último ingreso']].concat(filtrarUsuarios().map(function (u) {
+      return [u.nombre, u.correo, u.celular, u.empresa, (TIPO_USU[u.tipo] || u.tipo) + (u.tipo === 'aliado' ? (u.origen === 'levelup' ? ' (ya trabajaba con LPJ)' : ' (nuevo)') : ''), REG_USU[u.registro] || u.registro, estadoUsu(u), u.levelup, u.solicitudes, u.chats, (u.creado || '').slice(0, 10), (u.ultimo_ingreso || '').slice(0, 10)];
+    }));
+    var blob = new Blob(['﻿' + filas.map(function (f) { return f.map(c).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'usuarios-lpj-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  }
+
   // ---------- Comisión por aseguradora y ramo (administrador) ----------
   var comRamo = [], paramAli = {};
   async function verComisionesRamo() { vista('vComisiones'); await cargarComisionesRamo(); }
@@ -550,7 +643,7 @@
     cont.innerHTML = ids.map(function (id) {
       var a = aliados[id], p = perfiles[id] || {};
       return '<div class="tarjeta"><form class="form" data-id="' + E(id) + '" novalidate>' +
-        '<p class="ayuda">' + E(p.correo || '') + (p.celular ? ' · ' + E(p.celular) : '') + ' · desde ' + E(L.fecha(a.creado)) + '</p>' +
+        '<p class="ayuda"><b>' + (a.origen === 'levelup' ? 'Ya trabajaba con LPJ antes de la plataforma (LevelUp)' : 'Aliado nuevo de la plataforma') + '</b> · ' + E(p.correo || '') + (p.celular ? ' · ' + E(p.celular) : '') + ' · desde ' + E(L.fecha(a.creado)) + '</p>' +
         '<div class="fila2"><label>Nombre del aliado<input type="text" name="nombre" maxlength="120" value="' + E(a.nombre || p.nombre || '') + '"></label>' +
         '<label>% de comisión<input type="text" name="porcentaje" inputmode="decimal" maxlength="6" value="' + E(a.porcentaje == null ? '' : String(a.porcentaje)) + '"></label></div>' +
         '<label>Nombre del aliado en LevelUp<input type="text" name="levelup" maxlength="160" list="luAliadosLista" value="' + E(a.levelup_nombre || '') + '"></label>' +

@@ -285,6 +285,16 @@
     try { perfil = await L.perfil(); } catch (e) { perfil = null; }
     try { esAliado = await L.esAliado(); } catch (e) { esAliado = false; }
     try { esEquipo = await L.esAsesor(); } catch (e) { esEquipo = false; }
+    // Aliado que ya trabaja con LPJ y está en LevelUp: si entra con el correo que tiene registrado allá, su perfil se habilita solo.
+    if (!esAliado && !esEquipo) {
+      try {
+        var lu = await L.activarAliadoLevelup();
+        if (lu && lu.activado) {
+          try { await L.avisarAsesor('Aliado de LevelUp habilitado — ' + ((perfil && perfil.nombre) || lu.levelup_nombre || ''), { Aliado: lu.levelup_nombre || '', Correo: usuario ? usuario.email : '' }); } catch (e) { /* el aviso no frena */ }
+          location.replace(location.pathname + '#t=inicio'); location.reload(); return;
+        }
+      } catch (e) { /* si la función no existe todavía, sigue normal */ }
+    }
     // Quien se inscribió como aliado (o entra por la página de aliados) queda como aliado aunque haya tenido que
     // confirmar el correo antes de entrar o ya tuviera cuenta de cliente.
     if (!esAliado && !esEquipo) {

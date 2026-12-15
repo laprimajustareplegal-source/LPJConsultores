@@ -198,6 +198,7 @@
     if (!LPJ.configurado || !usuario) return;
     try { perfil = await LPJ.perfil(); } catch (e) { /* se conserva lo que había */ }
     try { esAliado = await LPJ.esAliado(); } catch (e) { esAliado = false; }
+    if (!esAliado && LPJ.activarAliadoLevelup) { try { var lu = await LPJ.activarAliadoLevelup(); if (lu && lu.activado) esAliado = true; } catch (e) { /* sigue como cliente */ } }
     try { await LPJ.enviarPendiente(); } catch (e) { /* no bloquea */ }
     // Pólizas y pagos del cliente en LPJ (copia de LevelUp): solo los suyos, para que Justa le responda con su información.
     misDatosLpj = null;
