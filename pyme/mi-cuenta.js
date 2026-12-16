@@ -640,7 +640,8 @@
     var selector = '';
     if (esAliado) {
       var clientes = clientesAliado();
-      if (!clientes.length) { t.innerHTML = '<div class="vacio">Aquí verá los documentos de cada cliente cuando nos envíe su primera solicitud.<br><a class="btn btn-p" href="./#cotizar">Cotizar para un cliente</a></div>'; return; }
+      try { (await L.clientesDocumentos() || []).forEach(function (c) { if (!clientes.some(function (x) { return x.nit === c.nit; })) clientes.push({ nit: c.nit, nombre: c.nombre }); }); } catch (e) { /* solo los de solicitudes */ }
+      if (!clientes.length) { t.innerHTML = '<div class="vacio">Aquí verá los documentos de cada cliente cuando nos envíe su primera solicitud o le mande a Justa el RUT, la cámara o la cédula de un cliente.<br><a class="btn btn-p" href="./#cotizar">Cotizar para un cliente</a></div>'; return; }
       if (!clientes.some(function (c) { return c.nit === clienteDocs; })) clienteDocs = clientes[0].nit;
       selector = '<label class="sel-cliente">Cliente<select id="selClienteDocs">' + clientes.map(function (c) {
         return '<option value="' + E(c.nit) + '"' + (c.nit === clienteDocs ? ' selected' : '') + '>' + E(c.nombre + ' · ' + c.nit) + '</option>';
@@ -649,6 +650,8 @@
     var docs;
     try { docs = await L.documentosDe(null, esAliado ? clienteDocs : null); } catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
     var lista = L.estadoDocumentos(docs);
+    var otros = [];
+    try { otros = await L.otrosDocumentosDe(esAliado ? clienteDocs : null); } catch (e) { otros = []; }
     var etiqueta = { al_dia: 'Al día', vencido: 'Vencido', falta: 'Falta' };
     t.innerHTML = '<div class="tarjeta"><h3>' + (esAliado ? 'Documentos de su cliente para emitir' : 'Documentos para emitir sus pólizas') + '</h3>' + selector +
       '<p class="ayuda">Las aseguradoras los piden para expedir. Los guardamos para no volvérselos a pedir mientras estén al día. El formulario SARLAFT es de cada aseguradora: se lo enviamos cuando elija la opción a emitir.</p>' +
@@ -659,7 +662,11 @@
           '<span class="acciones">' + (d.archivo ? '<button type="button" class="btn btn-s" data-ruta="' + E(d.archivo.ruta) + '">Ver</button>' : '') +
           '<label class="btn btn-' + (d.estado === 'al_dia' ? 's' : 'p') + '">' + (d.estado === 'al_dia' ? 'Actualizar' : 'Subir') +
           '<input type="file" hidden multiple accept="' + L.ACEPTA + '" data-tipo="' + d.tipo + '"></label></span></li>';
-      }).join('') + '</ul><div class="msg" role="alert" id="msgDocs"></div></div>';
+      }).join('') + '</ul>' +
+      (otros.length ? '<h4>Otros documentos</h4><ul class="docs">' + otros.map(function (a) {
+        return '<li><span>' + E(a.nombre) + '<small>' + E(L.TIPOS_ARCHIVO[a.tipo] || a.tipo) + ' · ' + L.fecha(a.creado) + '</small></span><button type="button" class="btn btn-s" data-ruta="' + E(a.ruta) + '">Ver</button></li>';
+      }).join('') + '</ul>' : '') +
+      '<p class="ayuda">También puede mandarle los documentos a Justa por el clip y quedan guardados aquí.</p><div class="msg" role="alert" id="msgDocs"></div></div>';
     t.querySelectorAll('[data-ruta]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta')); }); });
     if ($('selClienteDocs')) $('selClienteDocs').addEventListener('change', function () { clienteDocs = this.value; pintarDocumentos(); });
     t.querySelectorAll('input[data-tipo]').forEach(function (inp) {
@@ -692,7 +699,16 @@
     // LevelUp a veces tiene la misma póliza registrada dos veces: se muestra una sola.
     var vistasLu = {};
     lu = lu.filter(function (p) { var k = [p.numero, p.ramo, p.aseguradora, p.placa, p.desde, p.hasta].join('|'); if (vistasLu[k]) return false; vistasLu[k] = true; return true; });
-    if (!ps.length && !lu.length) { t.innerHTML = '<div class="vacio">Aquí aparecerán las pólizas que emita con nosotros.</div>'; return; }
+    var ext = [], sin = [];
+    if (!esAliado && !esEquipo) {
+      try { ext = await L.misPolizasExternas(); } catch (e) { ext = []; }
+      try { sin = await L.misSiniestros(); } catch (e) { sin = []; }
+    }
+    var extras = htmlPolizasExternas(ext) + htmlSiniestros(sin);
+    if (!ps.length && !lu.length) {
+      t.innerHTML = (extras || '') + '<div class="vacio">Aquí aparecerán las pólizas que emita con nosotros.' + (!esAliado ? '<br>Si tiene pólizas con otra agencia, mándele a Justa la foto o el PDF y quedan guardadas aquí.' : '') + '</div>';
+      activarExtrasPolizas(t); return;
+    }
     var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     var diasA = function (f) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - hoy) / 86400000) : null; };
     var htmlLu = lu.map(function (p) {
@@ -714,8 +730,44 @@
         '<dl class="kv"><dt>Número</dt><dd>' + E(p.numero || '—') + '</dd><dt>Vigencia</dt><dd>' + L.fecha(p.vigencia_desde) + ' – ' + L.fecha(p.vigencia_hasta) + '</dd><dt>Prima anual</dt><dd>' + L.pesos(p.prima) + '</dd></dl>' +
         '<div class="acciones">' + (p.archivo_ruta ? '<button type="button" class="btn btn-s" data-ruta="' + E(p.archivo_ruta) + '">Ver póliza</button>' : '') +
         '<a class="btn btn-s" href="./#cotizar">Renovar o mejorar</a></div></div>';
-    }).join('') + '</div>' : '');
+    }).join('') + '</div>' : '') + extras;
     t.querySelectorAll('[data-ruta]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta')); }); });
+    activarExtrasPolizas(t);
+  }
+
+  // Pólizas que el cliente tiene con otras agencias (llegan por Justa) y sus avisos de siniestro.
+  var ESTADO_SIN = { recibido: 'Recibido', en_tramite: 'En trámite', con_aseguradora: 'Con la aseguradora', documentos_pendientes: 'Faltan documentos', pagado: 'Pagado', objetado: 'Objetado', cerrado: 'Cerrado' };
+  function htmlPolizasExternas(ext) {
+    if (!ext.length) return '';
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    return '<div class="tarjeta"><h3>Pólizas con otras agencias</h3><p class="ayuda">Las que le mandó a Justa. Antes de que venzan le ayudamos a revisar si hay una opción mejor.</p><div class="polizas">' +
+      ext.map(function (p) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.vencimiento || ''), dias = m ? Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - hoy) / 86400000) : null;
+        return '<div class="tarjeta poliza externa"><h4>' + E(p.ramo || 'Póliza') + (p.placa ? ' ' + E(p.placa) : '') + ' · ' + E(p.aseguradora || '') + '</h4>' +
+          (dias !== null && dias >= 0 && dias <= 60 ? '<span class="aviso-vence">Vence en ' + dias + ' días</span>' : '') + (dias !== null && dias < 0 ? '<span class="aviso-vence">Vencida</span>' : '') +
+          '<dl class="kv"><dt>Número</dt><dd>' + E(p.numero || '—') + '</dd>' + (p.vencimiento ? '<dt>Vence</dt><dd>' + L.fecha(p.vencimiento + 'T12:00:00') + '</dd>' : '') +
+          (p.prima ? '<dt>Prima</dt><dd>' + L.pesos(p.prima) + '</dd>' : '') + (p.intermediario ? '<dt>Con</dt><dd>' + E(p.intermediario) + '</dd>' : '') + '</dl>' +
+          '<div class="acciones">' + (p.archivo_ruta ? '<button type="button" class="btn btn-s" data-ruta-ext="' + E(p.archivo_ruta) + '">Ver póliza</button>' : '') +
+          '<a class="btn btn-s" href="./#cotizar">Renovar o mejorar</a> <button type="button" class="enlace" data-borrar-ext="' + E(p.id) + '">Quitar</button></div></div>';
+      }).join('') + '</div></div>';
+  }
+  function htmlSiniestros(sin) {
+    if (!sin.length) return '';
+    return '<div class="tarjeta"><h3>Mis siniestros</h3><p class="ayuda">Los que nos reportó por Justa. Aquí ve en qué va cada uno; su asesor le escribe si falta algo.</p>' +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Número</th><th>Póliza</th><th>Fecha</th><th>En qué va</th></tr></thead><tbody>' +
+      sin.map(function (s) {
+        return '<tr><td><b>' + E(s.numero) + '</b></td><td>' + E([s.ramo, s.aseguradora, s.placa].filter(Boolean).join(' · ')) + '</td><td>' + (s.fecha_suceso ? L.fecha(s.fecha_suceso + 'T12:00:00') : L.fecha(s.creado)) + '</td>' +
+          '<td>' + E(ESTADO_SIN[s.estado] || s.estado) + (s.nota_equipo ? '<br><small>' + E(s.nota_equipo) + '</small>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+  function activarExtrasPolizas(t) {
+    t.querySelectorAll('[data-ruta-ext]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta-ext')); }); });
+    t.querySelectorAll('[data-borrar-ext]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!window.confirm('¿Quitar esta póliza de su lista?')) return;
+        try { await L.borrarPolizaExterna(b.getAttribute('data-borrar-ext')); pintarPolizas(); } catch (e) { window.alert(L.error(e)); }
+      });
+    });
   }
 
   // Clientes del aliado: salen de sus solicitudes (empresa + NIT).
@@ -843,7 +895,7 @@
         (o.proximo_seguimiento ? '<small class="seg">Seguimiento: ' + L.fecha(o.proximo_seguimiento) + '</small>' : '') +
         (detNeg[o.id] && detNeg[o.id].estado_equipo ? '<small class="opo-equipo">Con el equipo · ' + E(ESTADO_EQUIPO[detNeg[o.id].estado_equipo] || detNeg[o.id].estado_equipo) + '</small>' : '') +
         (detNeg[o.id] && Number(detNeg[o.id].comision_estimada) ? '<small class="opo-com">' + (o.etapa === 'ganada' ? 'Le dejó' : 'Le deja') + ' unos ' + L.pesos(detNeg[o.id].comision_estimada) + '</small>' : '') +
-        (o.origen === 'renovacion' ? '<small class="opo-tag">Renovación</small>' : '') + (o.cerrada_auto ? '<small class="opo-tag">Cerrado con LevelUp</small>' : '') + '</button>';
+        (o.origen === 'renovacion' ? '<small class="opo-tag">Renovación</small>' : '') + (o.cerrada_auto ? '<small class="opo-tag">Emitida</small>' : '') + '</button>';
     };
     t.innerHTML = '<div class="tarjeta"><h3>Mis negocios</h3><div class="resumen-cartera">' +
         '<div><span>Negocios abiertos</span><strong>' + abiertas.length + '</strong></div>' +
@@ -852,7 +904,7 @@
         '<div class="' + (pendientes.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pendientes.length + '</strong></div>' +
         '<div><span>Cierre (emitidos / cerrados)</span><strong>' + (cerradas ? Math.round(100 * ganadas / cerradas) + ' %' : '—') + '</strong></div></div>' +
         '<div class="acciones"><a class="btn btn-p" href="./#cotizar">Pedir cotización</a> <button class="enlace" type="button" id="nuevaOpo">Anotar un prospecto a mano</button></div>' +
-        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando", las renovaciones de su cartera entran solas 45 días antes del vencimiento y, cuando la póliza aparece emitida en LevelUp, el negocio pasa solo a "Emitida". Y lo que le cuente a Justa sobre un cliente, escrito, dictado o con la foto de su póliza, queda aquí solo.</p></div>' +
+        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando" y las renovaciones de su cartera entran solas 45 días antes del vencimiento. Y lo que le cuente a Justa sobre un cliente, escrito, dictado o con la foto de su póliza, queda aquí solo.</p></div>' +
       '<div id="zonaFormOpo"></div>' +
       (pendientes.length ? '<div class="tarjeta"><h3>Para hacer hoy</h3><div class="opos-lista">' + pendientes.map(tarjeta).join('') + '</div></div>' : '') +
       '<div class="tablero-opos">' + ETAPAS.map(function (e) {
@@ -862,7 +914,7 @@
       '<div class="tarjeta"><h3>Renovaciones de su cartera (próximos 60 días)</h3>' +
         (renov.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Tomador</th><th>Ramo</th><th>Aseguradora</th><th></th></tr></thead><tbody>' +
           renov.map(function (r, i) { return '<tr><td>' + L.fecha(r.hasta) + '<br><small>' + r.dias + ' días</small></td><td>' + E(r.tomador || '') + '</td><td>' + E(r.ramo || '') + '</td><td>' + E(r.aseguradora || '') + '</td><td>' + (enNegocios[String(r.id_poliza)] ? '<small>Ya está en sus negocios</small>' : '<button type="button" class="enlace" data-renov="' + i + '">Llevar a mis negocios</button>') + '</td></tr>'; }).join('') +
-          '</tbody></table></div>' : '<div class="vacio">No tiene pólizas por vencer en los próximos 60 días, o su nombre de LevelUp aún no está vinculado a su cuenta (pídaselo al equipo).</div>') +
+          '</tbody></table></div>' : '<div class="vacio">No tiene pólizas por vencer en los próximos 60 días, o su cartera aún no está vinculada a su cuenta (pídaselo al equipo).</div>') +
       '</div>';
     if (avisoNegocios) { var av = document.createElement('div'); av.className = 'aviso-ok'; av.setAttribute('role', 'status'); av.textContent = avisoNegocios; t.insertBefore(av, t.firstChild); avisoNegocios = ''; }
     var abrirForm = function (o) {

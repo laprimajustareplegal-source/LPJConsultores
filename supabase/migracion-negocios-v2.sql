@@ -135,7 +135,7 @@ begin
     if pol.id_poliza is not null then
       update public.oportunidades set etapa = 'ganada', cerrada_auto = true, actualizado = now(), proximo_seguimiento = null,
         prima_estimada = coalesce(round(pol.prima), prima_estimada),
-        nota = left(coalesce(nota || E'\n', '') || 'Emitida en LevelUp: póliza ' || coalesce(pol.numero, '') || ' con ' || coalesce(pol.aseguradora, '') || ' desde el ' || to_char(pol.desde, 'DD/MM/YYYY') || '.', 2000)
+        nota = left(coalesce(nota || E'\n', '') || 'Póliza emitida ' || coalesce(pol.numero, '') || ' con ' || coalesce(pol.aseguradora, '') || ' desde el ' || to_char(pol.desde, 'DD/MM/YYYY') || '.', 2000)
       where id = o.id;
       n := n + 1;
     end if;

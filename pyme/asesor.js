@@ -44,6 +44,7 @@
     $('btnMetricas').addEventListener('click', verMetricas);
     $('diasMetricas').addEventListener('change', pintarMetricas);
     $('btnUsuarios').addEventListener('click', verUsuarios);
+    $('btnJusta').addEventListener('click', verJusta);
     $('filtroUsuarios').addEventListener('change', pintarListaUsuarios);
     $('buscarUsuarios').addEventListener('input', pintarListaUsuarios);
     $('btnCsvUsuarios').addEventListener('click', csvUsuarios);
@@ -132,7 +133,8 @@
     ['vPanel', 'btnSalir', 'btnRecargar'].forEach(function (i) { ver(i, true); });
     try { esAdmin = await L.esAdmin(); } catch (e) { esAdmin = false; }
     ['btnResumen', 'btnAliados', 'btnEquipo', 'btnComisiones', 'btnMetricas', 'btnUsuarios'].forEach(function (i) { ver(i, esAdmin); });
-    ['btnSolicitudes', 'btnFormularios', 'btnPreguntas', 'btnOportunidades'].forEach(function (i) { ver(i, true); });
+    ['btnSolicitudes', 'btnFormularios', 'btnPreguntas', 'btnOportunidades', 'btnJusta'].forEach(function (i) { ver(i, true); });
+    if (location.hash === '#justa') verJusta();
     if (location.hash === '#oportunidades') verOportunidades();
     if (location.hash === '#preguntas') verPreguntas();
     if (location.hash === '#aliados' && esAdmin) verAliados();
@@ -143,7 +145,7 @@
 
   var esAdmin = false;
   function vista(id) {
-    ['vPanel', 'vOportunidades', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas', 'vUsuarios'].forEach(function (v) { ver(v, v === id); });
+    ['vPanel', 'vOportunidades', 'vAliados', 'vResumen', 'vEquipo', 'vFormularios', 'vPreguntas', 'vComisiones', 'vMetricas', 'vUsuarios', 'vJusta'].forEach(function (v) { ver(v, v === id); });
   }
 
   // ---------- Oportunidades: cotizaciones del chat y CRM de aliados en un solo tablero ----------
@@ -380,6 +382,48 @@
         return '<tr><td>' + E(L.fecha(d.dia)) + '</td><td class="num">' + num(d.sesiones) + '</td><td class="num">' + num(d.chats) + '</td><td class="num">' + num(d.solicitudes) + '</td></tr>'; })) + '</div>' +
       '<div class="tarjeta"><h3>Páginas y productos más vistos</h3>' + tabla(['Página', 'Vistas'], (m.paginas || []).map(function (p) { return '<tr><td>' + E(p.pagina) + '</td><td class="num">' + num(p.vistas) + '</td></tr>'; })) +
       ((m.productos || []).length ? tabla(['Producto tocado en el menú o los botones', 'Clics'], m.productos.map(function (p) { return '<tr><td>' + E(p.producto) + '</td><td class="num">' + num(p.clics) + '</td></tr>'; })) : '') + '</div>';
+  }
+
+  // ---------- Siniestros y pólizas externas que llegan por Justa ----------
+  var EST_SIN = [['recibido', 'Recibido'], ['en_tramite', 'En trámite'], ['con_aseguradora', 'Con la aseguradora'], ['documentos_pendientes', 'Faltan documentos'], ['pagado', 'Pagado'], ['objetado', 'Objetado'], ['cerrado', 'Cerrado']];
+  var EST_EXT = [['vigente', 'Sin contactar'], ['contactado', 'Contactado'], ['cotizando', 'Cotizando'], ['renovada_lpj', 'Renovada con LPJ'], ['descartada', 'Descartada']];
+  function opcionesSel(lista, actual) { return lista.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === actual ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); }
+  async function verJusta() {
+    vista('vJusta');
+    $('cuerpoSiniestros').innerHTML = $('cuerpoExternas').innerHTML = '<p class="nada">Cargando…</p>';
+    var sin = [], ext = [];
+    try { sin = await L.siniestrosEquipo(); } catch (e) { $('cuerpoSiniestros').innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; }
+    try { ext = await L.polizasExternasEquipo(); } catch (e) { $('cuerpoExternas').innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; }
+    var ids = sin.map(function (s) { return s.usuario_id; }).concat(ext.map(function (p) { return p.usuario_id; })).filter(function (v, i, a) { return v && a.indexOf(v) === i && !perfiles[v]; });
+    if (ids.length) { try { (await L.perfiles(ids)).forEach(function (p) { perfiles[p.id] = p; }); } catch (e) { /* sin perfiles */ } }
+    var quien = function (id, alt) { var p = perfiles[id]; return p ? (p.nombre || p.empresa || p.correo || '') + (p.celular ? ' · ' + p.celular : '') : (alt || 'Sin cuenta'); };
+    if (sin) $('cuerpoSiniestros').innerHTML = !sin.length ? '<div class="vacio">Todavía no hay siniestros reportados por el chat.</div>' :
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Número</th><th>Cliente</th><th>Póliza</th><th>Qué pasó</th><th>Soportes</th><th>Estado y nota para el cliente</th></tr></thead><tbody>' +
+      sin.map(function (s) {
+        return '<tr><td><b>' + E(s.numero) + '</b><br><small>' + L.fecha(s.creado) + '</small></td><td>' + E(s.nombre || '') + '<br><small>' + E(quien(s.usuario_id, [s.correo, s.celular].filter(Boolean).join(' · '))) + '</small></td>' +
+          '<td>' + E([s.ramo, s.aseguradora, s.poliza, s.placa].filter(Boolean).join(' · ')) + '</td>' +
+          '<td>' + (s.fecha_suceso ? L.fecha(s.fecha_suceso + 'T12:00:00') + (s.lugar ? ', ' + E(s.lugar) : '') + '<br>' : '') + '<small>' + E(String(s.descripcion || '').slice(0, 300)) + '</small>' +
+          (s.lesionados ? '<br><b>Hay lesionados</b>' : '') + (s.terceros ? '<br><b>Hay terceros</b>' : '') + '</td>' +
+          '<td>' + ((s.archivos || []).map(function (a) { return '<button type="button" class="enlace" data-ruta="' + E(a.ruta) + '">' + E(a.nombre) + '</button>'; }).join('<br>') || '—') + '</td>' +
+          '<td><select data-sin="' + E(s.id) + '">' + opcionesSel(EST_SIN, s.estado) + '</select><input data-sin-nota="' + E(s.id) + '" placeholder="Nota para el cliente" value="' + E(s.nota_equipo || '') + '" maxlength="300"></td></tr>';
+      }).join('') + '</tbody></table></div>';
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    if (ext) $('cuerpoExternas').innerHTML = !ext.length ? '<div class="vacio">Todavía no hay pólizas de otras agencias.</div>' :
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Cliente</th><th>Póliza</th><th>Prima</th><th>Archivo</th><th>Seguimiento</th></tr></thead><tbody>' +
+      ext.map(function (p) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(p.vencimiento || ''), d = m ? Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - hoy) / 86400000) : null;
+        return '<tr' + (d !== null && d >= 0 && d <= 45 ? ' class="fila-alerta"' : '') + '><td>' + (p.vencimiento ? L.fecha(p.vencimiento + 'T12:00:00') + '<br><small>' + (d < 0 ? 'Vencida' : d + ' días') + '</small>' : '—') + '</td>' +
+          '<td>' + E(p.tomador || '') + '<br><small>' + E(quien(p.usuario_id)) + '</small></td><td>' + E([p.ramo, p.aseguradora, p.numero, p.placa].filter(Boolean).join(' · ')) + (p.intermediario ? '<br><small>Con ' + E(p.intermediario) + '</small>' : '') + '</td>' +
+          '<td>' + (p.prima ? L.pesos(p.prima) : '—') + '</td><td>' + (p.archivo_ruta ? '<button type="button" class="enlace" data-ruta="' + E(p.archivo_ruta) + '">Ver</button>' : '—') + '</td>' +
+          '<td><select data-ext="' + E(p.id) + '">' + opcionesSel(EST_EXT, p.estado) + '</select><input data-ext-nota="' + E(p.id) + '" placeholder="Nota interna" value="' + E(p.nota_equipo || '') + '" maxlength="300"></td></tr>';
+      }).join('') + '</tbody></table></div>';
+    var v = $('vJusta');
+    v.querySelectorAll('[data-ruta]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta')); }); });
+    var guardar = async function (fn, id, cambios, el) { try { await fn(id, cambios); el.classList.add('guardado'); setTimeout(function () { el.classList.remove('guardado'); }, 1200); } catch (e) { window.alert(L.error(e)); } };
+    v.querySelectorAll('[data-sin]').forEach(function (s) { s.addEventListener('change', function () { guardar(L.actualizarSiniestro, s.getAttribute('data-sin'), { estado: s.value }, s); }); });
+    v.querySelectorAll('[data-sin-nota]').forEach(function (s) { s.addEventListener('change', function () { guardar(L.actualizarSiniestro, s.getAttribute('data-sin-nota'), { nota_equipo: s.value.trim() || null }, s); }); });
+    v.querySelectorAll('[data-ext]').forEach(function (s) { s.addEventListener('change', function () { guardar(L.actualizarPolizaExterna, s.getAttribute('data-ext'), { estado: s.value }, s); }); });
+    v.querySelectorAll('[data-ext-nota]').forEach(function (s) { s.addEventListener('change', function () { guardar(L.actualizarPolizaExterna, s.getAttribute('data-ext-nota'), { nota_equipo: s.value.trim() || null }, s); }); });
   }
 
   // ---------- Usuarios de la plataforma (administrador) ----------

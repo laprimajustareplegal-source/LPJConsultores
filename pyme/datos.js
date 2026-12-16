@@ -341,6 +341,22 @@
       if (!u) return [];
       return revisar(await sb.from('mensajes').select('*').eq('usuario_id', u.id).order('creado', { ascending: false }).order('id', { ascending: false }).limit(400)).reverse();
     },
+    // ---------- Lo que llega por Justa ----------
+    misPolizasExternas: async function () { exigir(); return revisar(await sb.from('polizas_externas').select('*').order('vencimiento', { ascending: true, nullsFirst: false })); },
+    borrarPolizaExterna: async function (id) { exigir(); revisar(await sb.from('polizas_externas').delete().eq('id', id)); },
+    misSiniestros: async function () { exigir(); var u = await LPJ.usuario(); if (!u) return []; return revisar(await sb.from('siniestros').select('*').eq('usuario_id', u.id).order('creado', { ascending: false })); },
+    clientesDocumentos: async function () { exigir(); return revisar(await sb.rpc('clientes_documentos')); },
+    otrosDocumentosDe: async function (clienteNit) {
+      exigir(); var u = await LPJ.usuario(); if (!u) return [];
+      var q = sb.from('archivos').select('*').eq('usuario_id', u.id).in('tipo', ['poliza_actual', 'contrato', 'documento_cliente']).is('solicitud_id', null);
+      if (clienteNit) q = q.eq('cliente_nit', String(clienteNit));
+      return revisar(await q.order('creado', { ascending: false }).limit(30));
+    },
+    // Equipo
+    polizasExternasEquipo: async function () { exigir(); return revisar(await sb.from('polizas_externas').select('*').order('vencimiento', { ascending: true, nullsFirst: false }).limit(500)); },
+    siniestrosEquipo: async function () { exigir(); return revisar(await sb.from('siniestros').select('*').order('creado', { ascending: false }).limit(300)); },
+    actualizarPolizaExterna: async function (id, cambios) { exigir(); revisar(await sb.from('polizas_externas').update(Object.assign({}, cambios, { actualizado: new Date().toISOString() })).eq('id', id)); },
+    actualizarSiniestro: async function (id, cambios) { exigir(); revisar(await sb.from('siniestros').update(Object.assign({}, cambios, { actualizado: new Date().toISOString() })).eq('id', id)); },
     misPolizas: async function () {
       exigir();
       var u = await LPJ.usuario();

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="pyme/cuenta.css?v=20261215i">
+<link rel="stylesheet" href="pyme/cuenta.css?v=20261215m">
 <link rel="stylesheet" href="pyme/chat-pyme.css?v=20261215f">
 <link rel="stylesheet" href="pyme/chat-flotante.css?v=20261210a">
 </head>
@@ -20,6 +20,7 @@
     <button class="btn btn-s oculto" id="btnSolicitudes" type="button">Solicitudes</button>
     <button class="btn btn-s oculto" id="btnOportunidades" type="button">Oportunidades</button>
     <button class="btn btn-s oculto" id="btnAliados" type="button">Aliados</button>
+    <button class="btn btn-s oculto" id="btnJusta" type="button">Siniestros y externas</button>
     <button class="btn btn-s oculto" id="btnFormularios" type="button">Formularios</button>
     <button class="btn btn-s oculto" id="btnPreguntas" type="button">Preguntas</button>
     <button class="btn btn-s oculto" id="btnComisiones" type="button">Comisiones</button>
@@ -151,6 +152,14 @@
     <div class="tarjeta"><form class="form fila2" id="fNuevaComRamo" novalidate><label>Aseguradora<input name="aseguradora" maxlength="80" placeholder="Ej. ESTADO GENERALES"></label><label>Ramo<input name="ramo" maxlength="80" placeholder="Ej. CUMPLIMIENTO"></label><label>% comisión<input name="comision" inputmode="decimal" maxlength="6"></label><div class="acciones"><button class="btn btn-s" type="submit">Agregar</button></div><div class="msg"></div></form></div>
     <div id="tablaComRamo"></div>
   </section>
+  <section class="oculto" id="vJusta">
+    <div class="tarjeta"><h3>Siniestros reportados por Justa</h3>
+      <p class="ayuda">Avisos de siniestro que los clientes hicieron en el chat. El estado y la nota que ponga aquí los ve el cliente en su cuenta (Pólizas, Mis siniestros).</p>
+      <div id="cuerpoSiniestros"></div></div>
+    <div class="tarjeta"><h3>Pólizas de clientes con otras agencias</h3>
+      <p class="ayuda">Las que los clientes le mandaron a Justa. Son oportunidades de renovación con LPJ: arriba las que vencen primero. Al cliente no le llega nada automático.</p>
+      <div id="cuerpoExternas"></div></div>
+  </section>
   <section class="oculto" id="vUsuarios">
     <div class="tarjeta"><h3>Usuarios de la plataforma</h3>
       <p class="ayuda">Cuentas de clientes, aliados y equipo: quién creó cuenta, quién no terminó el registro, en qué va cada aliado con su vinculación, quién tiene el perfil habilitado y quién está enlazado con LevelUp (Broker UP).</p>
@@ -193,8 +202,8 @@
 <script src="pyme/config.js?v=20261203a"></script>
 <script src="pyme/lib/supabase-2.119.0.js"></script>
 <script src="pyme/academia-catalogo.js?v=1"></script>
-<script src="pyme/datos.js?v=20261215f"></script>
-<script src="pyme/asesor.js?v=20261215b"></script>
+<script src="pyme/datos.js?v=20261215m"></script>
+<script src="pyme/asesor.js?v=20261215m"></script>
 <script src="pyme/chat-flotante.js?v=20261215a"></script>
 <script src="pyme/chat-pyme.js?v=20261215i"></script>
 </body>
