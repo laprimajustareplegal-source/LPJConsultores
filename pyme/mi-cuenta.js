@@ -851,8 +851,8 @@
         '<div><span>Comisión que le pueden dejar</span><strong>' + (comJuego ? L.pesos(comJuego) : '—') + '</strong></div>' +
         '<div class="' + (pendientes.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pendientes.length + '</strong></div>' +
         '<div><span>Cierre (emitidos / cerrados)</span><strong>' + (cerradas ? Math.round(100 * ganadas / cerradas) + ' %' : '—') + '</strong></div></div>' +
-        '<div class="acciones"><button class="btn btn-p" type="button" id="nuevaOpo">Nuevo negocio</button> <a class="btn btn-s" href="./#cotizar">Pedir cotización</a></div>' +
-        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando", las renovaciones de su cartera entran solas 45 días antes del vencimiento y, cuando la póliza aparece emitida en LevelUp, el negocio pasa solo a "Emitida". También puede dictarle a Justa o enviarle la foto de la póliza actual de un prospecto y ella crea el negocio.</p></div>' +
+        '<div class="acciones"><a class="btn btn-p" href="./#cotizar">Pedir cotización</a> <button class="enlace" type="button" id="nuevaOpo">Anotar un prospecto a mano</button></div>' +
+        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando", las renovaciones de su cartera entran solas 45 días antes del vencimiento y, cuando la póliza aparece emitida en LevelUp, el negocio pasa solo a "Emitida". Y lo que le cuente a Justa sobre un cliente, escrito, dictado o con la foto de su póliza, queda aquí solo.</p></div>' +
       '<div id="zonaFormOpo"></div>' +
       (pendientes.length ? '<div class="tarjeta"><h3>Para hacer hoy</h3><div class="opos-lista">' + pendientes.map(tarjeta).join('') + '</div></div>' : '') +
       '<div class="tablero-opos">' + ETAPAS.map(function (e) {
