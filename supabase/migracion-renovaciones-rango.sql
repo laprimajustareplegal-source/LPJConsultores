@@ -4,7 +4,7 @@ create or replace function public.renovaciones_aliado_rango(p_desde date, p_hast
 returns table (id_poliza bigint, tomador text, identificacion text, ramo text, aseguradora text, numero text, placa text,
                desde date, hasta date, dias int, prima numeric, comision_estimada numeric, negocio_id uuid, negocio_etapa text)
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := coalesce(p_usuario, auth.uid()); nom text; pct numeric;
+declare u uuid := coalesce(p_usuario, auth.uid()); nom text; pct numeric; lev boolean := public.es_aliado_levelup(coalesce(p_usuario, auth.uid())) and not public.es_asesor();
 begin
   if u is null then return; end if;
   if u <> auth.uid() and not public.es_asesor() then raise exception 'Sin permiso'; end if;
@@ -15,7 +15,7 @@ begin
     select l.id_poliza, l.tomador, l.identificacion, l.ramo, l.aseguradora, l.numero, l.placa, l.desde, l.hasta,
            (l.hasta - current_date)::int,
            nullif(l.prima, 0),
-           case when l.prima > 0 and l.pct_comision > 0 then
+           case when not lev and l.prima > 0 and l.pct_comision > 0 then
              round(l.prima * l.pct_comision / 100 * coalesce((select x.porcentaje from public.porcentaje_para_poliza(u, l.pct_comision, l.aseguradora, l.ramo) x limit 1), 60) / 100 / 1000) * 1000 end,
            o.id, o.etapa
     from public.lu_polizas l
@@ -34,7 +34,7 @@ create or replace function public.polizas_aliado()
 returns table (id_poliza bigint, tomador text, identificacion text, ramo text, aseguradora text, numero text, placa text,
                desde date, hasta date, dias int, prima numeric, comision_estimada numeric, vigente boolean)
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); nom text;
+declare u uuid := auth.uid(); nom text; lev boolean := public.es_aliado_levelup(auth.uid());
 begin
   if u is null then return; end if;
   select nullif(upper(trim(levelup_nombre)), '') into nom from public.aliados where usuario_id = u;
@@ -42,7 +42,7 @@ begin
   return query
     select l.id_poliza, l.tomador, l.identificacion, l.ramo, l.aseguradora, l.numero, l.placa, l.desde, l.hasta,
            (l.hasta - current_date)::int, nullif(l.prima, 0),
-           case when l.prima > 0 and l.pct_comision > 0 then
+           case when not lev and l.prima > 0 and l.pct_comision > 0 then
              round(l.prima * l.pct_comision / 100 * coalesce((select x.porcentaje from public.porcentaje_para_poliza(u, l.pct_comision, l.aseguradora, l.ramo) x limit 1), 60) / 100 / 1000) * 1000 end,
            l.vigente_en_levelup
     from public.lu_polizas l

@@ -49,7 +49,7 @@ $$;
 create or replace function public.negocios_detalle()
 returns table (id uuid, tasa_lpj numeric, porcentaje numeric, comision_estimada numeric, estado_equipo text, estado_fecha timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
-declare o record; t numeric; pct numeric; est text; f timestamptz;
+declare o record; t numeric; pct numeric; est text; f timestamptz; lev boolean := public.es_aliado_levelup();
 begin
   if auth.uid() is null then return; end if;
   for o in select * from public.oportunidades where usuario_id = auth.uid() loop
@@ -66,7 +66,7 @@ begin
       select c.estado, coalesce(c.cerrada, c.ultimo_seguimiento, c.creado) into est, f from public.solicitudes_chat c where c.numero = o.solicitud_ref;
     end if;
     id := o.id; tasa_lpj := t; porcentaje := pct; estado_equipo := est; estado_fecha := f;
-    comision_estimada := case when o.prima_estimada > 0 and t is not null then round(o.prima_estimada * t / 100 * coalesce(pct, 60) / 100 / 1000) * 1000 end;
+    comision_estimada := case when not lev and o.prima_estimada > 0 and t is not null then round(o.prima_estimada * t / 100 * coalesce(pct, 60) / 100 / 1000) * 1000 end;
     return next;
   end loop;
 end;
