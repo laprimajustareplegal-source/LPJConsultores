@@ -992,11 +992,13 @@
   function ponerMicrofono() {
     var form = $('pcForm'), caja = $('pcInput');
     var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!form || !caja || !Rec || $('pcMic')) return;
+    var grabable = !Rec && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && CONFIG.apiChat;
+    if (!form || !caja || (!Rec && !grabable) || $('pcMic')) return;
     var b = document.createElement('button');
     b.type = 'button'; b.id = 'pcMic'; b.className = 'pc-clip pc-mic'; b.setAttribute('aria-label', 'Dictar con la voz');
     b.title = 'Dictar con la voz. Por ejemplo, Hablé con Pedro de Acme, quiere PYME, llamarlo el martes.';
     b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    if (grabable) return ponerNotaDeVoz(form, caja, b);
     var rec = null, base = '', activo = false;
     function parar() { activo = false; b.classList.remove('grabando'); b.setAttribute('aria-pressed', 'false'); try { rec && rec.stop(); } catch (e) { /* ya paró */ } }
     b.addEventListener('click', function () {
@@ -1014,6 +1016,44 @@
       try { rec.start(); activo = true; b.classList.add('grabando'); b.setAttribute('aria-pressed', 'true'); } catch (e) { parar(); }
     });
     form.addEventListener('submit', function () { if (activo) parar(); }, true);
+    var clip = $('pcClip');
+    form.insertBefore(b, clip ? clip.nextSibling : form.firstChild);
+  }
+  // Navegadores sin dictado: graba una nota de voz, el servidor la transcribe y se envía como mensaje.
+  function ponerNotaDeVoz(form, caja, b) {
+    b.title = 'Grabar una nota de voz. Toque para empezar y otra vez para enviar.';
+    var mr = null, trozos = [], inicio = 0, reloj = null;
+    function terminar() { b.classList.remove('grabando'); b.setAttribute('aria-pressed', 'false'); clearInterval(reloj); }
+    b.addEventListener('click', function () {
+      if (mr && mr.state === 'recording') { mr.stop(); return; }
+      if (ocupado) return;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+        trozos = []; mr = new MediaRecorder(flujo);
+        mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) trozos.push(ev.data); };
+        mr.onstop = function () {
+          terminar(); flujo.getTracks().forEach(function (t) { t.stop(); });
+          var tipo = (mr.mimeType || 'audio/webm').split(';')[0], blob = new Blob(trozos, { type: tipo });
+          if (Date.now() - inicio < 800 || !blob.size) return;
+          var antes = caja.placeholder; caja.placeholder = 'Escuchando su nota de voz…'; caja.disabled = true;
+          var lector = new FileReader();
+          lector.onload = function () {
+            fetch(CONFIG.apiChat.replace(/\/chat$/, '/adjunto'), { method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ chat: idChat(), transcribir: true, tipo: tipo, contenido: String(lector.result).split(',')[1] }) })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (x) {
+                caja.disabled = false; caja.placeholder = antes;
+                if (!x.ok || !x.j.texto) { if (x.j && /no están activas/.test(x.j.error || '')) b.remove(); caja.placeholder = (x.j && x.j.error) || antes; return; }
+                caja.value = (caja.value ? caja.value.replace(/\s+$/, '') + ' ' : '') + x.j.texto;
+                caja.dispatchEvent(new Event('input', { bubbles: true }));
+                form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+              }, function () { caja.disabled = false; caja.placeholder = antes; });
+          };
+          lector.readAsDataURL(blob);
+        };
+        mr.start(); inicio = Date.now(); b.classList.add('grabando'); b.setAttribute('aria-pressed', 'true');
+        reloj = setInterval(function () { if (Date.now() - inicio > 170000 && mr.state === 'recording') mr.stop(); }, 1000);
+      }, function () { caja.placeholder = 'Permita el micrófono para grabar notas de voz.'; });
+    });
     var clip = $('pcClip');
     form.insertBefore(b, clip ? clip.nextSibling : form.firstChild);
   }
