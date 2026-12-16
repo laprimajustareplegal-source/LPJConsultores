@@ -7,7 +7,7 @@
   var usuario = null, perfil = null, solicitudes = [], saliendo = false, errorCarga = '';
   var NOTICIAS_ALIADOS = false;   // noticias apagadas por ahora en el portal del aliado (15/12/2026); true para mostrarlas
   var acadOmitida = false;   // el aliado eligió no hacer la Academia (ya sabe de seguros)
-  var esAliado = false, esEquipo = false, clienteDocs = '';   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
+  var esAliado = false, esEquipo = false, clienteDocs = '', esLevelup = false;   // esLevelup: aliado que ya trabajaba con LPJ (comisión fija; no ve escala ni comisiones estimadas)   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
 
   function $(id) { return document.getElementById(id); }
   function ver(id, si) { $(id).classList.toggle('oculto', !si); }
@@ -95,7 +95,7 @@
   }
 
   function limpiarPortal() {
-    usuario = null; perfil = null; solicitudes = []; esAliado = false; clienteDocs = '';
+    usuario = null; perfil = null; solicitudes = []; esAliado = false; clienteDocs = ''; esLevelup = false;
     chatFlotante();
     ['tSolicitudes', 'tPolizas', 'tCartera', 'tComisiones', 'tDocumentos', 'tConversaciones'].forEach(function (i) { $(i).innerHTML = ''; });
     ['fDatos', 'fClave'].forEach(function (i) { $(i).reset(); });
@@ -342,6 +342,7 @@
       }
     }
     try { localStorage.removeItem('lpj_quiere_aliado'); } catch (e) { /* sin almacenamiento */ }
+    if (esAliado) { try { esLevelup = await L.soyAliadoLevelup(); } catch (e) { esLevelup = true; } }   // ante la duda, no se muestran comisiones
     pintarSaludo(); marcarVerificado();
     var pendiente = null;
     try { pendiente = await L.enviarPendiente(); } catch (e) { pendiente = null; }
@@ -782,17 +783,17 @@
       var cl = Object.keys(clientes).map(function (k) { return clientes[k]; }).sort(function (a, b) { return (a.prox || '9') < (b.prox || '9') ? -1 : 1; });
       var estado = function (d) { return d == null ? '' : d < 0 ? '<span class="chip chip-gris">Vencida</span>' : d <= 30 ? '<span class="chip chip-rojo">Vence en ' + d + ' días</span>' : d <= 60 ? '<span class="chip chip-ambar">Vence en ' + d + ' días</span>' : '<span class="chip chip-verde">Vigente</span>'; };
       var html = '<div class="resumen-cartera"><div><span>Pólizas</span><strong>' + lista.length + '</strong></div><div><span>Clientes</span><strong>' + cl.length + '</strong></div>' +
-        '<div><span>Prima anual</span><strong>' + (prima ? L.pesos(prima) : '—') + '</strong></div><div><span>Le deja al año</span><strong>' + (com ? L.pesos(com) : '—') + '</strong></div></div>' +
+        '<div><span>Prima anual</span><strong>' + (prima ? L.pesos(prima) : '—') + '</strong></div>' + (esLevelup ? '' : '<div><span>Le deja al año</span><strong>' + (com ? L.pesos(com) : '—') + '</strong></div>') + '</div>' +
         '<div class="acciones"><button type="button" class="btn btn-s btn-chico" id="csvPol">Descargar en Excel (CSV)</button></div>';
       if (!lista.length) html += '<div class="vacio">No hay pólizas con esos filtros.</div>';
-      else if (filtroPol.vista === 'cliente') html += '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Pólizas</th><th>Ramos</th><th>Prima anual</th><th>Le deja</th><th>Próximo vencimiento</th></tr></thead><tbody>' +
-        cl.map(function (c) { return '<tr><td><button type="button" class="enlace" data-fp-cliente="' + E(c.nit || c.nombre || '') + '">' + E(c.nombre || '') + '</button>' + (c.nit ? '<br><small>' + E(c.nit) + '</small>' : '') + '</td><td>' + c.n + '</td><td>' + E(c.ramos.join(', ')) + '</td><td>' + (c.prima ? L.pesos(c.prima) : '—') + '</td><td>' + (c.com ? L.pesos(c.com) : '—') + '</td><td>' + (c.prox ? L.fecha(c.prox + 'T12:00:00') : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
-      else html += '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Póliza</th><th>Vigencia</th><th>Prima</th><th>Le deja</th><th>Estado</th><th></th></tr></thead><tbody>' +
+      else if (filtroPol.vista === 'cliente') html += '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Pólizas</th><th>Ramos</th><th>Prima anual</th>' + (esLevelup ? '' : '<th>Le deja</th>') + '<th>Próximo vencimiento</th></tr></thead><tbody>' +
+        cl.map(function (c) { return '<tr><td><button type="button" class="enlace" data-fp-cliente="' + E(c.nit || c.nombre || '') + '">' + E(c.nombre || '') + '</button>' + (c.nit ? '<br><small>' + E(c.nit) + '</small>' : '') + '</td><td>' + c.n + '</td><td>' + E(c.ramos.join(', ')) + '</td><td>' + (c.prima ? L.pesos(c.prima) : '—') + '</td>' + (esLevelup ? '' : '<td>' + (c.com ? L.pesos(c.com) : '—') + '</td>') + '<td>' + (c.prox ? L.fecha(c.prox + 'T12:00:00') : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      else html += '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Póliza</th><th>Vigencia</th><th>Prima</th>' + (esLevelup ? '' : '<th>Le deja</th>') + '<th>Estado</th><th></th></tr></thead><tbody>' +
         lista.map(function (x) {
           return '<tr><td>' + E(x.tomador || '') + (x.identificacion ? '<br><small>' + E(x.identificacion) + '</small>' : '') + '</td>' +
             '<td>' + E(x.ramo || '') + (x.placa ? ' ' + E(x.placa) : '') + '<br><small>' + E(x.aseguradora || '') + (x.numero ? ' · ' + E(x.numero) : '') + '</small></td>' +
             '<td>' + (x.desde ? L.fecha(x.desde + 'T12:00:00') : '—') + '<br><small>a ' + (x.hasta ? L.fecha(x.hasta + 'T12:00:00') : '—') + '</small></td>' +
-            '<td>' + (x.prima ? L.pesos(x.prima) : '—') + '</td><td>' + (x.comision_estimada ? L.pesos(x.comision_estimada) : '—') + '</td><td>' + estado(x.dias) + '</td>' +
+            '<td>' + (x.prima ? L.pesos(x.prima) : '—') + '</td>' + (esLevelup ? '' : '<td>' + (x.comision_estimada ? L.pesos(x.comision_estimada) : '—') + '</td>') + '<td>' + estado(x.dias) + '</td>' +
             '<td>' + (x.archivo_ruta ? '<button type="button" class="enlace" data-ruta="' + E(x.archivo_ruta) + '">Ver</button> ' : '') + '<a class="enlace" href="./#cotizar">Renovar o mejorar</a></td></tr>';
         }).join('') + '</tbody></table></div>';
       $('cuerpoPol').innerHTML = html;
@@ -800,7 +801,7 @@
       $('cuerpoPol').querySelectorAll('[data-fp-cliente]').forEach(function (b) { b.addEventListener('click', function () { filtroPol.q = b.getAttribute('data-fp-cliente'); filtroPol.vista = 'poliza'; $('fpQ').value = filtroPol.q; $('fpVista').value = 'poliza'; cuerpo(); }); });
       $('csvPol').addEventListener('click', function () {
         var c = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-        var filas = [['Cliente', 'NIT o cédula', 'Ramo', 'Placa', 'Aseguradora', 'Número', 'Desde', 'Hasta', 'Prima', 'Le deja']].concat(lista.map(function (x) { return [x.tomador, x.identificacion, x.ramo, x.placa, x.aseguradora, x.numero, x.desde, x.hasta, x.prima || '', x.comision_estimada || '']; }));
+        var filas = [['Cliente', 'NIT o cédula', 'Ramo', 'Placa', 'Aseguradora', 'Número', 'Desde', 'Hasta', 'Prima'].concat(esLevelup ? [] : ['Le deja'])].concat(lista.map(function (x) { return [x.tomador, x.identificacion, x.ramo, x.placa, x.aseguradora, x.numero, x.desde, x.hasta, x.prima || ''].concat(esLevelup ? [] : [x.comision_estimada || '']); }));
         var blob = new Blob(['﻿' + filas.map(function (f) { return f.map(c).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' });
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'polizas-clientes.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
       });
@@ -980,7 +981,7 @@
     t.innerHTML = '<div class="tarjeta"><h3>Mis negocios</h3><div class="resumen-cartera">' +
         '<div><span>Negocios abiertos</span><strong>' + abiertas.length + '</strong></div>' +
         '<div><span>Prima en juego</span><strong>' + L.pesos(embudo) + '</strong></div>' +
-        '<div><span>Comisión que le pueden dejar</span><strong>' + (comJuego ? L.pesos(comJuego) : '—') + '</strong></div>' +
+        (esLevelup ? '' : '<div><span>Comisión que le pueden dejar</span><strong>' + (comJuego ? L.pesos(comJuego) : '—') + '</strong></div>') +
         '<div class="' + (pendientes.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pendientes.length + '</strong></div>' +
         '<div><span>Cierre (emitidos / cerrados)</span><strong>' + (cerradas ? Math.round(100 * ganadas / cerradas) + ' %' : '—') + '</strong></div></div>' +
         '<div class="acciones"><a class="btn btn-p" href="./#cotizar">Pedir cotización</a> <button class="enlace" type="button" id="nuevaOpo">Anotar un prospecto a mano</button></div>' +
@@ -1064,15 +1065,15 @@
       var sinNeg = lista.filter(function (x) { return !x.negocio_id; }).length;
       $('cuerpoRenov').innerHTML = !lista.length ? '<div class="vacio">No hay pólizas que venzan en esas fechas' + (datosRenov.length ? ' con esos filtros' : '') + '. Si esperaba ver su cartera, pídale al equipo que la vincule a su cuenta.</div>' :
         '<div class="resumen-cartera"><div><span>Pólizas</span><strong>' + lista.length + '</strong></div><div><span>Prima por renovar</span><strong>' + (prima ? L.pesos(prima) : '—') + '</strong></div>' +
-        '<div><span>Le pueden dejar</span><strong>' + (com ? L.pesos(com) : '—') + '</strong></div><div class="' + (sinNeg ? 'alerta' : '') + '"><span>Sin gestionar</span><strong>' + sinNeg + '</strong></div></div>' +
+        (esLevelup ? '' : '<div><span>Le pueden dejar</span><strong>' + (com ? L.pesos(com) : '—') + '</strong></div>') + '<div class="' + (sinNeg ? 'alerta' : '') + '"><span>Sin gestionar</span><strong>' + sinNeg + '</strong></div></div>' +
         '<div class="acciones"><button type="button" class="btn btn-s btn-chico" id="csvRenov">Descargar en Excel (CSV)</button></div>' +
-        '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Cliente</th><th>Póliza</th><th>Prima</th><th>Le deja</th><th>En sus negocios</th></tr></thead><tbody>' +
+        '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Cliente</th><th>Póliza</th><th>Prima</th>' + (esLevelup ? '' : '<th>Le deja</th>') + '<th>En sus negocios</th></tr></thead><tbody>' +
         lista.map(function (x, i) {
           var d = x.dias;
           return '<tr' + (d >= 0 && d <= 15 ? ' class="fila-alerta"' : '') + '><td>' + L.fecha(x.hasta + 'T12:00:00') + '<br><small>' + (d < 0 ? 'Venció hace ' + (-d) + ' días' : d === 0 ? 'Vence hoy' : 'En ' + d + ' días') + '</small></td>' +
             '<td>' + E(x.tomador || '') + (x.identificacion ? '<br><small>' + E(x.identificacion) + '</small>' : '') + '</td>' +
             '<td>' + E(x.ramo || '') + (x.placa ? ' ' + E(x.placa) : '') + '<br><small>' + E(x.aseguradora || '') + (x.numero ? ' · ' + E(x.numero) : '') + '</small></td>' +
-            '<td>' + (x.prima ? L.pesos(x.prima) : '—') + '</td><td>' + (x.comision_estimada ? L.pesos(x.comision_estimada) : '—') + '</td>' +
+            '<td>' + (x.prima ? L.pesos(x.prima) : '—') + '</td>' + (esLevelup ? '' : '<td>' + (x.comision_estimada ? L.pesos(x.comision_estimada) : '—') + '</td>') +
             '<td>' + (x.negocio_id ? '<button type="button" class="enlace" data-ver-neg="' + E(x.negocio_id) + '">' + E(nombreEtapa[x.negocio_etapa] || x.negocio_etapa || 'Ver') + '</button>' : '<button type="button" class="enlace" data-llevar="' + i + '">Llevar a mis negocios</button>') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
       $('cuerpoRenov').querySelectorAll('[data-llevar]').forEach(function (b) {
@@ -1088,8 +1089,8 @@
       });
       if ($('csvRenov')) $('csvRenov').addEventListener('click', function () {
         var c = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-        var filas = [['Vence', 'Cliente', 'NIT o cédula', 'Ramo', 'Placa', 'Aseguradora', 'Número', 'Prima', 'Le deja', 'En sus negocios']].concat(lista.map(function (x) {
-          return [x.hasta, x.tomador, x.identificacion, x.ramo, x.placa, x.aseguradora, x.numero, x.prima || '', x.comision_estimada || '', x.negocio_id ? (nombreEtapa[x.negocio_etapa] || x.negocio_etapa) : 'No'];
+        var filas = [['Vence', 'Cliente', 'NIT o cédula', 'Ramo', 'Placa', 'Aseguradora', 'Número', 'Prima'].concat(esLevelup ? [] : ['Le deja'], ['En sus negocios'])].concat(lista.map(function (x) {
+          return [x.hasta, x.tomador, x.identificacion, x.ramo, x.placa, x.aseguradora, x.numero, x.prima || ''].concat(esLevelup ? [] : [x.comision_estimada || ''], [x.negocio_id ? (nombreEtapa[x.negocio_etapa] || x.negocio_etapa) : 'No']);
         }));
         var blob = new Blob(['﻿' + filas.map(function (f) { return f.map(c).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' });
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'renovaciones-' + r[0] + '-a-' + r[1] + '.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
@@ -1385,8 +1386,8 @@
       (estV === 'devuelto' ? '<div class="aviso-atencion"><span>El equipo le pidió ajustar algo en su vinculación.</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Revisar mi vinculación</button></div>' : '') +
       ruta +
       '<div class="ini-cab">' +
-        '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong>' +
-          (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>' +
+        (esLevelup ? '' : '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong>' +
+          (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>') +
         '<div class="ini-kpis k' + kpis.length + '">' + kpis.join('') + '</div></div>' +
       '<div class="ini-grid dos">' +
         '<div class="tarjeta"><h3>Su día</h3>' +
@@ -1589,10 +1590,10 @@
       '<div class="resumen-cartera"><div><span>Por cobrar a la aseguradora</span><strong>' + L.pesos(tot.causada) + '</strong></div>' +
       '<div><span>Lista para girarle</span><strong>' + L.pesos(tot.recibida) + '</strong></div>' +
       '<div><span>Ya girada</span><strong>' + L.pesos(tot.girada) + '</strong></div></div>' +
-      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente y póliza</th><th class="num">Prima</th><th class="num">%</th><th class="num">Comisión</th><th>Estado</th></tr></thead><tbody>' +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente y póliza</th><th class="num">Prima</th>' + (esLevelup ? '' : '<th class="num">%</th>') + '<th class="num">Comisión</th><th>Estado</th></tr></thead><tbody>' +
       cs.map(function (c) {
         return '<tr><td><b>' + E(c.cliente || '—') + '</b><br><small>' + E(c.aseguradora || '') + (c.nota ? ' · ' + E(c.nota) : '') + '</small></td>' +
-          '<td class="num">' + (c.prima ? L.pesos(c.prima) : '—') + '</td><td class="num">' + (c.porcentaje ? E(String(c.porcentaje)) + '%' : '—') + '</td>' +
+          '<td class="num">' + (c.prima ? L.pesos(c.prima) : '—') + '</td>' + (esLevelup ? '' : '<td class="num">' + (c.porcentaje ? E(String(c.porcentaje)) + '%' : '—') + '</td>') +
           '<td class="num">' + L.pesos(c.valor) + '</td><td><span class="badge com-' + E(c.estado) + '">' + etiqueta[c.estado] + '</span>' +
           (c.estado === 'girada' && c.fecha_girada ? '<small>el ' + L.fecha(c.fecha_girada) + '</small>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
