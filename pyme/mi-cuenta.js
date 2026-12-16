@@ -1561,7 +1561,7 @@
     var mot = ctl ? (ctl.motivos || []).filter(function (x) { return MOT[x]; }) : [];
     var avisoCtl = mot.length && !ctl.excepcion_hasta ? '<div class="tarjeta aviso-control"><h3>Sus cotizaciones formales están en pausa</h3><ul>' + mot.map(function (x) { return '<li>' + E(MOT[x]) + '</li>'; }).join('') + '</ul><p class="ayuda">Los valores estimados de Justa siguen ilimitados. Las solicitudes de quienes emiten se atienden primero.</p></div>' : '';
     var cupoHtml = '<div class="tarjeta"><h3>Sus cotizaciones formales por ramo</h3>' +
-      '<p class="ayuda">Cada ramo arranca con 5 cotizaciones formales, y cada póliza que emite en ese ramo le abre 10 más (la meta es emitir 1 de cada 10). Si se le acaban en un ramo, ese ramo queda en pausa hasta que emita y los demás siguen abiertos. Se cuentan los últimos 12 meses. Los valores estimados que le da Justa son ilimitados y no gastan cupo.</p>' +
+      '<p class="ayuda">Cada ramo arranca con 10 cotizaciones formales, y cada póliza que emite en ese ramo le abre 10 más (la meta es emitir 1 de cada 10). Si se le acaban en un ramo, ese ramo queda en pausa hasta que emita y los demás siguen abiertos. Se cuentan los últimos 12 meses. Los valores estimados que le da Justa son ilimitados y no gastan cupo.</p>' +
       (bloqueados.length ? '<p class="alerta-texto">En pausa por ahora ' + E(bloqueados.map(function (x) { return x.ramo; }).join(', ')) + '. Emitiendo en esos ramos se le vuelven a abrir.</p>' : '') +
       '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Ramo</th><th class="num">Cotizadas</th><th class="num">Emitidas</th><th class="num">Disponibles</th><th>Estado</th></tr></thead><tbody>' +
       cupoR.map(function (x) {

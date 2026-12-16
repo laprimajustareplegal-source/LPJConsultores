@@ -1,5 +1,5 @@
 -- Migración 15/12/2026: cupo de cotizaciones formales por ramo para cada aliado, para que no use a LPJ de cotizador.
--- Cada ramo arranca con parametros_aliados.cupo_inicial_ramo cotizaciones formales (5 por defecto) y cada póliza emitida en ese
+-- Cada ramo arranca con parametros_aliados.cupo_inicial_ramo cotizaciones formales (10 desde el 15/12/2026) y cada póliza emitida en ese
 -- ramo le abre parametros_aliados.cotizaciones_por_emision más (10 por defecto, o sea 10 % de efectividad). Se cuenta en los
 -- últimos 12 meses. Si se le acaban en un ramo, ese ramo se bloquea hasta que emita; los demás ramos siguen abiertos.
 -- Los valores estimados de Justa no gastan cupo. El equipo puede dar una excepción con fecha (autoriza_cotizar_hasta).
