@@ -691,6 +691,7 @@
 
   // ---------- Pólizas ----------
   async function pintarPolizas() {
+    if (esAliado) return pintarPolizasAliado();
     var t = $('tPolizas');
     t.innerHTML = '<p class="nada">Cargando…</p>';
     var ps, lu = [];
@@ -717,7 +718,7 @@
         (esAliado && p.tomador ? '<p class="cliente-pol">' + E(p.tomador) + (p.identificacion ? ' · ' + E(p.identificacion) : '') + '</p>' : '') +
         (dias !== null && dias >= 0 && dias <= 45 ? '<span class="aviso-vence">Vence en ' + dias + ' días</span>' : '') +
         '<dl class="kv"><dt>Número</dt><dd>' + E(p.numero || '—') + '</dd><dt>Vigencia</dt><dd>' + L.fecha(p.desde) + ' – ' + L.fecha(p.hasta) + '</dd>' +
-        (p.prima ? '<dt>Prima</dt><dd>' + L.pesos(p.prima) + '</dd>' : '') + (esAliado && p.comision ? '<dt>Comisión póliza</dt><dd>' + L.pesos(p.comision) + '</dd>' : '') + '</dl>' +
+        (p.prima ? '<dt>Prima</dt><dd>' + L.pesos(p.prima) + '</dd>' : '') + '</dl>' +
         '<div class="acciones"><a class="btn btn-s" href="./#cotizar">Renovar o mejorar</a></div></div>';
     }).join('');
     t.innerHTML = (htmlLu ? '<div class="polizas">' + htmlLu + '</div>' : '') + (ps.length ? '<div class="polizas">' + ps.map(function (p) {
@@ -733,6 +734,85 @@
     }).join('') + '</div>' : '') + extras;
     t.querySelectorAll('[data-ruta]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta')); }); });
     activarExtrasPolizas(t);
+  }
+
+
+  // ---------- Pólizas del aliado: tabla con filtros (vencimiento, ramo, aseguradora, cliente, estado) y vista por cliente ----------
+  var filtroPol = { estado: 'vigentes', desde: '', hasta: '', ramo: '', aseg: '', q: '', vista: 'poliza', orden: 'hasta' }, datosPol = [];
+  async function pintarPolizasAliado() {
+    var t = $('tPolizas');
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var lu = [], ps = [];
+    try { lu = await L.polizasAliado() || []; } catch (e) { lu = []; }
+    try { ps = await L.misPolizas() || []; } catch (e) { ps = []; }
+    var vistas = {};
+    datosPol = lu.filter(function (p) { var k = [p.numero, p.ramo, p.aseguradora, p.placa, p.desde, p.hasta].join('|'); if (vistas[k]) return false; vistas[k] = true; return true; })
+      .concat(ps.map(function (p) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p.vigencia_hasta || ''), h = new Date(); h.setHours(0, 0, 0, 0);
+        return { tomador: p.cliente, identificacion: p.cliente_nit, ramo: p.ramo, aseguradora: p.aseguradora, numero: p.numero, placa: p.placa, desde: p.vigencia_desde, hasta: p.vigencia_hasta,
+          dias: m ? Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - h) / 86400000) : null, prima: p.prima, comision_estimada: null, archivo_ruta: p.archivo_ruta };
+      }));
+    if (!datosPol.length) { t.innerHTML = '<div class="vacio">Aquí verá las pólizas de sus clientes. Si ya tiene cartera con LPJ y no aparece, pídale al equipo que la vincule a su cuenta.</div>'; return; }
+    var unicos = function (k) { return datosPol.map(function (x) { return x[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); };
+    var opc = function (lista, sel, todos) { return '<option value="">' + todos + '</option>' + lista.map(function (v) { return '<option' + (v === sel ? ' selected' : '') + '>' + E(v) + '</option>'; }).join(''); };
+    var EST = [['vigentes', 'Vigentes'], ['30', 'Vencen en 30 días'], ['60', 'Vencen en 60 días'], ['90', 'Vencen en 90 días'], ['vencidas', 'Vencidas (últimos 90 días)'], ['todas', 'Todas'], ['fechas', 'Vencen entre fechas']];
+    t.innerHTML = '<div class="tarjeta"><h3>Pólizas de sus clientes</h3>' +
+      '<div class="filtros-renov">' +
+        '<label>Cliente<input id="fpQ" placeholder="Nombre, NIT, placa o número" value="' + E(filtroPol.q) + '"></label>' +
+        '<label>Estado<select id="fpEst">' + EST.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === filtroPol.estado ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fp-fecha' + (filtroPol.estado === 'fechas' ? '' : ' oculto') + '">Desde<input type="date" id="fpDesde" value="' + E(filtroPol.desde) + '"></label>' +
+        '<label class="fp-fecha' + (filtroPol.estado === 'fechas' ? '' : ' oculto') + '">Hasta<input type="date" id="fpHasta" value="' + E(filtroPol.hasta) + '"></label>' +
+        '<label>Ramo<select id="fpRamo">' + opc(unicos('ramo'), filtroPol.ramo, 'Todos') + '</select></label>' +
+        '<label>Aseguradora<select id="fpAseg">' + opc(unicos('aseguradora'), filtroPol.aseg, 'Todas') + '</select></label>' +
+        '<label>Ver<select id="fpVista"><option value="poliza"' + (filtroPol.vista === 'poliza' ? ' selected' : '') + '>Por póliza</option><option value="cliente"' + (filtroPol.vista === 'cliente' ? ' selected' : '') + '>Por cliente</option></select></label>' +
+      '</div><div id="cuerpoPol"></div></div>';
+    var cuerpo = function () {
+      var q = filtroPol.q.toLowerCase().trim(), e = filtroPol.estado;
+      var lista = datosPol.filter(function (x) {
+        var d = x.dias;
+        var okEst = e === 'todas' || (e === 'vigentes' && (d == null || d >= 0)) || (e === 'vencidas' && d != null && d < 0) ||
+          (/^\d+$/.test(e) && d != null && d >= 0 && d <= Number(e)) ||
+          (e === 'fechas' && x.hasta && (!filtroPol.desde || x.hasta >= filtroPol.desde) && (!filtroPol.hasta || x.hasta <= filtroPol.hasta));
+        return okEst && (!filtroPol.ramo || x.ramo === filtroPol.ramo) && (!filtroPol.aseg || x.aseguradora === filtroPol.aseg) &&
+          (!q || [x.tomador, x.identificacion, x.placa, x.numero].join(' ').toLowerCase().indexOf(q) > -1);
+      });
+      var prima = lista.reduce(function (s, x) { return s + (Number(x.prima) || 0); }, 0), com = lista.reduce(function (s, x) { return s + (Number(x.comision_estimada) || 0); }, 0);
+      var clientes = {};
+      lista.forEach(function (x) { var k = (x.identificacion || x.tomador || '').toString(); var c = clientes[k] || (clientes[k] = { nombre: x.tomador, nit: x.identificacion, n: 0, prima: 0, com: 0, ramos: [], prox: null }); c.n++; c.prima += Number(x.prima) || 0; c.com += Number(x.comision_estimada) || 0; if (x.ramo && c.ramos.indexOf(x.ramo) < 0) c.ramos.push(x.ramo); if (x.dias != null && x.dias >= 0 && (!c.prox || x.hasta < c.prox)) c.prox = x.hasta; });
+      var cl = Object.keys(clientes).map(function (k) { return clientes[k]; }).sort(function (a, b) { return (a.prox || '9') < (b.prox || '9') ? -1 : 1; });
+      var estado = function (d) { return d == null ? '' : d < 0 ? '<span class="chip chip-gris">Vencida</span>' : d <= 30 ? '<span class="chip chip-rojo">Vence en ' + d + ' días</span>' : d <= 60 ? '<span class="chip chip-ambar">Vence en ' + d + ' días</span>' : '<span class="chip chip-verde">Vigente</span>'; };
+      var html = '<div class="resumen-cartera"><div><span>Pólizas</span><strong>' + lista.length + '</strong></div><div><span>Clientes</span><strong>' + cl.length + '</strong></div>' +
+        '<div><span>Prima anual</span><strong>' + (prima ? L.pesos(prima) : '—') + '</strong></div><div><span>Le deja al año</span><strong>' + (com ? L.pesos(com) : '—') + '</strong></div></div>' +
+        '<div class="acciones"><button type="button" class="btn btn-s btn-chico" id="csvPol">Descargar en Excel (CSV)</button></div>';
+      if (!lista.length) html += '<div class="vacio">No hay pólizas con esos filtros.</div>';
+      else if (filtroPol.vista === 'cliente') html += '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Pólizas</th><th>Ramos</th><th>Prima anual</th><th>Le deja</th><th>Próximo vencimiento</th></tr></thead><tbody>' +
+        cl.map(function (c) { return '<tr><td><button type="button" class="enlace" data-fp-cliente="' + E(c.nit || c.nombre || '') + '">' + E(c.nombre || '') + '</button>' + (c.nit ? '<br><small>' + E(c.nit) + '</small>' : '') + '</td><td>' + c.n + '</td><td>' + E(c.ramos.join(', ')) + '</td><td>' + (c.prima ? L.pesos(c.prima) : '—') + '</td><td>' + (c.com ? L.pesos(c.com) : '—') + '</td><td>' + (c.prox ? L.fecha(c.prox + 'T12:00:00') : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      else html += '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Cliente</th><th>Póliza</th><th>Vigencia</th><th>Prima</th><th>Le deja</th><th>Estado</th><th></th></tr></thead><tbody>' +
+        lista.map(function (x) {
+          return '<tr><td>' + E(x.tomador || '') + (x.identificacion ? '<br><small>' + E(x.identificacion) + '</small>' : '') + '</td>' +
+            '<td>' + E(x.ramo || '') + (x.placa ? ' ' + E(x.placa) : '') + '<br><small>' + E(x.aseguradora || '') + (x.numero ? ' · ' + E(x.numero) : '') + '</small></td>' +
+            '<td>' + (x.desde ? L.fecha(x.desde + 'T12:00:00') : '—') + '<br><small>a ' + (x.hasta ? L.fecha(x.hasta + 'T12:00:00') : '—') + '</small></td>' +
+            '<td>' + (x.prima ? L.pesos(x.prima) : '—') + '</td><td>' + (x.comision_estimada ? L.pesos(x.comision_estimada) : '—') + '</td><td>' + estado(x.dias) + '</td>' +
+            '<td>' + (x.archivo_ruta ? '<button type="button" class="enlace" data-ruta="' + E(x.archivo_ruta) + '">Ver</button> ' : '') + '<a class="enlace" href="./#cotizar">Renovar o mejorar</a></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      $('cuerpoPol').innerHTML = html;
+      $('cuerpoPol').querySelectorAll('[data-ruta]').forEach(function (b) { b.addEventListener('click', function () { L.abrirArchivo(b.getAttribute('data-ruta')); }); });
+      $('cuerpoPol').querySelectorAll('[data-fp-cliente]').forEach(function (b) { b.addEventListener('click', function () { filtroPol.q = b.getAttribute('data-fp-cliente'); filtroPol.vista = 'poliza'; $('fpQ').value = filtroPol.q; $('fpVista').value = 'poliza'; cuerpo(); }); });
+      $('csvPol').addEventListener('click', function () {
+        var c = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        var filas = [['Cliente', 'NIT o cédula', 'Ramo', 'Placa', 'Aseguradora', 'Número', 'Desde', 'Hasta', 'Prima', 'Le deja']].concat(lista.map(function (x) { return [x.tomador, x.identificacion, x.ramo, x.placa, x.aseguradora, x.numero, x.desde, x.hasta, x.prima || '', x.comision_estimada || '']; }));
+        var blob = new Blob(['﻿' + filas.map(function (f) { return f.map(c).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'polizas-clientes.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+    };
+    cuerpo();
+    $('fpQ').addEventListener('input', function () { filtroPol.q = this.value; cuerpo(); });
+    $('fpEst').addEventListener('change', function () { filtroPol.estado = this.value; t.querySelectorAll('.fp-fecha').forEach(function (l) { l.classList.toggle('oculto', filtroPol.estado !== 'fechas'); }); cuerpo(); });
+    $('fpDesde').addEventListener('change', function () { filtroPol.desde = this.value; cuerpo(); });
+    $('fpHasta').addEventListener('change', function () { filtroPol.hasta = this.value; cuerpo(); });
+    $('fpRamo').addEventListener('change', function () { filtroPol.ramo = this.value; cuerpo(); });
+    $('fpAseg').addEventListener('change', function () { filtroPol.aseg = this.value; cuerpo(); });
+    $('fpVista').addEventListener('change', function () { filtroPol.vista = this.value; cuerpo(); });
   }
 
   // Pólizas que el cliente tiene con otras agencias (llegan por Justa) y sus avisos de siniestro.
@@ -911,11 +991,7 @@
         var lista = opos.filter(function (o) { return o.etapa === e[0]; });
         return '<div class="col-opo"><h4>' + e[1] + ' <span>' + lista.length + '</span></h4>' + (lista.length ? lista.map(tarjeta).join('') : '<p class="nada">—</p>') + '</div>';
       }).join('') + '</div>' +
-      '<div class="tarjeta"><h3>Renovaciones de su cartera (próximos 60 días)</h3>' +
-        (renov.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Tomador</th><th>Ramo</th><th>Aseguradora</th><th></th></tr></thead><tbody>' +
-          renov.map(function (r, i) { return '<tr><td>' + L.fecha(r.hasta) + '<br><small>' + r.dias + ' días</small></td><td>' + E(r.tomador || '') + '</td><td>' + E(r.ramo || '') + '</td><td>' + E(r.aseguradora || '') + '</td><td>' + (enNegocios[String(r.id_poliza)] ? '<small>Ya está en sus negocios</small>' : '<button type="button" class="enlace" data-renov="' + i + '">Llevar a mis negocios</button>') + '</td></tr>'; }).join('') +
-          '</tbody></table></div>' : '<div class="vacio">No tiene pólizas por vencer en los próximos 60 días, o su cartera aún no está vinculada a su cuenta (pídaselo al equipo).</div>') +
-      '</div>';
+      '<div class="tarjeta" id="zonaRenov"></div>';
     if (avisoNegocios) { var av = document.createElement('div'); av.className = 'aviso-ok'; av.setAttribute('role', 'status'); av.textContent = avisoNegocios; t.insertBefore(av, t.firstChild); avisoNegocios = ''; }
     var abrirForm = function (o) {
       editando = o ? o.id : null;
@@ -941,13 +1017,90 @@
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar mensaje'; }, 1800); }, function () { window.prompt('Copie el mensaje', txt); });
     });
     t.querySelectorAll('[data-opo]').forEach(function (b) { b.addEventListener('click', function () { abrirForm(opos.find(function (o) { return o.id === b.getAttribute('data-opo'); })); }); });
-    t.querySelectorAll('[data-renov]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var r = renov[Number(b.getAttribute('data-renov'))];
-        var seg = new Date(r.hasta); seg.setDate(seg.getDate() - 30);
-        abrirForm({ cliente: r.tomador, ramo: r.ramo, aseguradora_actual: r.aseguradora, vencimiento: r.hasta, etapa: 'prospecto', proximo_seguimiento: seg.toISOString().slice(0, 10) < hoy ? hoy : seg.toISOString().slice(0, 10), nota: 'Renovación de la póliza ' + (r.numero || '') });
+    pintarRenovaciones(abrirForm);
+  }
+
+
+  // ---------- Renovaciones de la cartera del aliado (filtros por fechas, ramo, aseguradora y cliente) ----------
+  var filtroRenov = { rango: '60', desde: '', hasta: '', ramo: '', aseg: '', q: '' }, datosRenov = [];
+  function isoDia(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function rangoRenov() {
+    var h = new Date(); h.setHours(12, 0, 0, 0);
+    var mas = function (n) { var d = new Date(h); d.setDate(d.getDate() + n); return isoDia(d); };
+    switch (filtroRenov.rango) {
+      case 'mes': return [isoDia(new Date(h.getFullYear(), h.getMonth(), 1)), isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0))];
+      case 'proximo': return [isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 1)), isoDia(new Date(h.getFullYear(), h.getMonth() + 2, 0))];
+      case '30': return [isoDia(h), mas(30)];
+      case '90': return [isoDia(h), mas(90)];
+      case 'vencidas': return [mas(-60), mas(-1)];
+      case 'otro': return [filtroRenov.desde || isoDia(h), filtroRenov.hasta || mas(60)];
+      default: return [isoDia(h), mas(60)];
+    }
+  }
+  async function pintarRenovaciones(abrirForm) {
+    var z = $('zonaRenov'); if (!z) return;
+    var r = rangoRenov();
+    z.innerHTML = '<h3>Renovaciones de su cartera</h3><p class="nada">Cargando…</p>';
+    try { datosRenov = await L.renovacionesRango(r[0], r[1]) || []; } catch (e) { z.innerHTML = '<h3>Renovaciones de su cartera</h3><div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    var unicos = function (k) { return datosRenov.map(function (x) { return x[k]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort(); };
+    var opc = function (lista, sel, todos) { return '<option value="">' + todos + '</option>' + lista.map(function (v) { return '<option' + (v === sel ? ' selected' : '') + '>' + E(v) + '</option>'; }).join(''); };
+    var RANGOS = [['30', 'Próximos 30 días'], ['60', 'Próximos 60 días'], ['90', 'Próximos 90 días'], ['mes', 'Este mes'], ['proximo', 'Próximo mes'], ['vencidas', 'Vencidas (últimos 60 días)'], ['otro', 'Otras fechas']];
+    z.innerHTML = '<h3>Renovaciones de su cartera</h3>' +
+      '<div class="filtros-renov">' +
+        '<label>Vencen<select id="frRango">' + RANGOS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === filtroRenov.rango ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+        '<label class="fr-fecha' + (filtroRenov.rango === 'otro' ? '' : ' oculto') + '">Desde<input type="date" id="frDesde" value="' + r[0] + '"></label>' +
+        '<label class="fr-fecha' + (filtroRenov.rango === 'otro' ? '' : ' oculto') + '">Hasta<input type="date" id="frHasta" value="' + r[1] + '"></label>' +
+        '<label>Ramo<select id="frRamo">' + opc(unicos('ramo'), filtroRenov.ramo, 'Todos') + '</select></label>' +
+        '<label>Aseguradora<select id="frAseg">' + opc(unicos('aseguradora'), filtroRenov.aseg, 'Todas') + '</select></label>' +
+        '<label>Cliente<input id="frQ" placeholder="Nombre, NIT, placa o número" value="' + E(filtroRenov.q) + '"></label>' +
+      '</div><div id="cuerpoRenov"></div>';
+    var cuerpo = function () {
+      var q = filtroRenov.q.toLowerCase().trim();
+      var lista = datosRenov.filter(function (x) {
+        return (!filtroRenov.ramo || x.ramo === filtroRenov.ramo) && (!filtroRenov.aseg || x.aseguradora === filtroRenov.aseg) &&
+          (!q || [x.tomador, x.identificacion, x.placa, x.numero].join(' ').toLowerCase().indexOf(q) > -1);
       });
-    });
+      var prima = lista.reduce(function (s, x) { return s + (Number(x.prima) || 0); }, 0), com = lista.reduce(function (s, x) { return s + (Number(x.comision_estimada) || 0); }, 0);
+      var sinNeg = lista.filter(function (x) { return !x.negocio_id; }).length;
+      $('cuerpoRenov').innerHTML = !lista.length ? '<div class="vacio">No hay pólizas que venzan en esas fechas' + (datosRenov.length ? ' con esos filtros' : '') + '. Si esperaba ver su cartera, pídale al equipo que la vincule a su cuenta.</div>' :
+        '<div class="resumen-cartera"><div><span>Pólizas</span><strong>' + lista.length + '</strong></div><div><span>Prima por renovar</span><strong>' + (prima ? L.pesos(prima) : '—') + '</strong></div>' +
+        '<div><span>Le pueden dejar</span><strong>' + (com ? L.pesos(com) : '—') + '</strong></div><div class="' + (sinNeg ? 'alerta' : '') + '"><span>Sin gestionar</span><strong>' + sinNeg + '</strong></div></div>' +
+        '<div class="acciones"><button type="button" class="btn btn-s btn-chico" id="csvRenov">Descargar en Excel (CSV)</button></div>' +
+        '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Cliente</th><th>Póliza</th><th>Prima</th><th>Le deja</th><th>En sus negocios</th></tr></thead><tbody>' +
+        lista.map(function (x, i) {
+          var d = x.dias;
+          return '<tr' + (d >= 0 && d <= 15 ? ' class="fila-alerta"' : '') + '><td>' + L.fecha(x.hasta + 'T12:00:00') + '<br><small>' + (d < 0 ? 'Venció hace ' + (-d) + ' días' : d === 0 ? 'Vence hoy' : 'En ' + d + ' días') + '</small></td>' +
+            '<td>' + E(x.tomador || '') + (x.identificacion ? '<br><small>' + E(x.identificacion) + '</small>' : '') + '</td>' +
+            '<td>' + E(x.ramo || '') + (x.placa ? ' ' + E(x.placa) : '') + '<br><small>' + E(x.aseguradora || '') + (x.numero ? ' · ' + E(x.numero) : '') + '</small></td>' +
+            '<td>' + (x.prima ? L.pesos(x.prima) : '—') + '</td><td>' + (x.comision_estimada ? L.pesos(x.comision_estimada) : '—') + '</td>' +
+            '<td>' + (x.negocio_id ? '<button type="button" class="enlace" data-ver-neg="' + E(x.negocio_id) + '">' + E(nombreEtapa[x.negocio_etapa] || x.negocio_etapa || 'Ver') + '</button>' : '<button type="button" class="enlace" data-llevar="' + i + '">Llevar a mis negocios</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      $('cuerpoRenov').querySelectorAll('[data-llevar]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var x = lista[Number(b.getAttribute('data-llevar'))], hoy = isoDia(new Date());
+          var seg = new Date(x.hasta + 'T12:00:00'); seg.setDate(seg.getDate() - 30);
+          abrirForm({ cliente: x.tomador, nit: x.identificacion, ramo: x.ramo, aseguradora_actual: x.aseguradora, prima_estimada: x.prima, vencimiento: x.hasta, etapa: 'prospecto',
+            proximo_seguimiento: isoDia(seg) < hoy ? hoy : isoDia(seg), nota: 'Renovación de la póliza ' + (x.numero || '') + ' (' + (x.aseguradora || '') + '), vence el ' + L.fecha(x.hasta + 'T12:00:00') + '.' });
+        });
+      });
+      $('cuerpoRenov').querySelectorAll('[data-ver-neg]').forEach(function (b) {
+        b.addEventListener('click', function () { var o = $('tNegocios').querySelector('[data-opo="' + b.getAttribute('data-ver-neg') + '"]'); if (o) o.click(); });
+      });
+      if ($('csvRenov')) $('csvRenov').addEventListener('click', function () {
+        var c = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        var filas = [['Vence', 'Cliente', 'NIT o cédula', 'Ramo', 'Placa', 'Aseguradora', 'Número', 'Prima', 'Le deja', 'En sus negocios']].concat(lista.map(function (x) {
+          return [x.hasta, x.tomador, x.identificacion, x.ramo, x.placa, x.aseguradora, x.numero, x.prima || '', x.comision_estimada || '', x.negocio_id ? (nombreEtapa[x.negocio_etapa] || x.negocio_etapa) : 'No'];
+        }));
+        var blob = new Blob(['﻿' + filas.map(function (f) { return f.map(c).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'renovaciones-' + r[0] + '-a-' + r[1] + '.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+    };
+    cuerpo();
+    $('frRango').addEventListener('change', function () { filtroRenov.rango = this.value; pintarRenovaciones(abrirForm); });
+    ['frDesde', 'frHasta'].forEach(function (id) { $(id).addEventListener('change', function () { filtroRenov.desde = $('frDesde').value; filtroRenov.hasta = $('frHasta').value; if (filtroRenov.desde && filtroRenov.hasta) pintarRenovaciones(abrirForm); }); });
+    $('frRamo').addEventListener('change', function () { filtroRenov.ramo = this.value; cuerpo(); });
+    $('frAseg').addEventListener('change', function () { filtroRenov.aseg = this.value; cuerpo(); });
+    $('frQ').addEventListener('input', function () { filtroRenov.q = this.value; cuerpo(); });
   }
 
   // ---------- Asesor IA: abrir el chat con una pregunta ----------

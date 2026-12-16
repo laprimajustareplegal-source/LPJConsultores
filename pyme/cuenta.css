@@ -378,3 +378,10 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 #vJusta .guardado{outline:2px solid #12b76a}
 #vJusta tr.fila-alerta td{background:#fffaeb}
 .poliza.externa{border-style:dashed}
+/* Filtros de renovaciones y pólizas */
+.filtros-renov{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.filtros-renov label{display:flex;flex-direction:column;font-size:13px;color:var(--gris-texto);gap:4px;min-width:150px;flex:1}
+.filtros-renov select,.filtros-renov input{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--gris-borde);border-radius:8px;background:#fff;color:inherit}
+.tabla tr.fila-alerta td{background:#fffaeb}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip-verde{background:#ecfdf3;color:#067647}.chip-ambar{background:#fffaeb;color:#b54708}.chip-rojo{background:#fef3f2;color:#b42318}.chip-gris{background:#f2f4f7;color:#475467}
