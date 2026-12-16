@@ -205,6 +205,8 @@
     });
     document.querySelectorAll('.tabs button').forEach(function (b) {
       b.addEventListener('click', function () {
+        var g = b.getAttribute('data-g');
+        if (g) { var gr = GRUPOS.filter(function (x) { return x.g === g; })[0]; var t0 = gr.s[0][0]; pestanaPortal(t0); if (t0 === 'solicitudes') pintarLista(); return; }
         var t = b.getAttribute('data-t');
         if (t === 'solicitudes' && /^#s=/.test(location.hash)) { location.hash = ''; return; }
         pestanaPortal(t);
@@ -237,8 +239,30 @@
     });
   }
 
+  // Menú del aliado en 6 grupos; cada grupo muestra sus secciones como subpestañas.
+  var GRUPOS = [
+    { g: 'inicio', s: [['inicio', 'Inicio']] },
+    { g: 'justa', s: [['asesor', 'Chat con Justa'], ['conversaciones', 'Conversaciones anteriores']] },
+    { g: 'negocios', s: [['negocios', 'Mis negocios'], ['solicitudes', 'Solicitudes al equipo']] },
+    { g: 'clientes', s: [['polizas', 'Pólizas'], ['cartera', 'Pagos'], ['documentos', 'Documentos']] },
+    { g: 'resultados', s: [['rendimiento', 'Rendimiento'], ['comisiones', 'Comisiones']] },
+    { g: 'cuenta', s: [['datos', 'Mis datos'], ['vinculacion', 'Vinculación'], ['academia', 'Academia']] }
+  ];
+  function marcarGrupo(t) {
+    var sub = $('subTabs');
+    if (!esAliado) { if (sub) sub.classList.add('oculto'); return; }
+    var gr = GRUPOS.filter(function (x) { return x.s.some(function (s) { return s[0] === t; }); })[0];
+    document.querySelectorAll('.tabs button[data-g]').forEach(function (b) { b.classList.toggle('act', !!gr && b.getAttribute('data-g') === gr.g); });
+    if (!sub) return;
+    if (!gr || gr.s.length < 2) { sub.classList.add('oculto'); sub.innerHTML = ''; return; }
+    sub.innerHTML = gr.s.map(function (s) { return '<button type="button" data-sub="' + s[0] + '" class="' + (s[0] === t ? 'act' : '') + '">' + E(s[1]) + '</button>'; }).join('');
+    sub.classList.remove('oculto');
+    sub.querySelectorAll('[data-sub]').forEach(function (b) { b.addEventListener('click', function () { var x = b.getAttribute('data-sub'); pestanaPortal(x); if (x === 'solicitudes') pintarLista(); }); });
+  }
+
   function pestanaPortal(t) {
-    document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('act', b.getAttribute('data-t') === t); });
+    marcarGrupo(t);
+    document.querySelectorAll('.tabs button[data-t]').forEach(function (b) { b.classList.toggle('act', b.getAttribute('data-t') === t); });
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
     ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento'); ver('tNegocios', t === 'negocios');
     ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia'); ver('tVinculacion', t === 'vinculacion');
@@ -1211,9 +1235,8 @@
     var barra = function (p) { var v = Math.max(0, Math.min(100, (Number(p) || 0) * 5)); return '<div class="barra-meta"><span style="width:' + v + '%"></span><i title="Meta 10 %"></i></div>'; };
     var nivelHtml = '';
     if (nivel) {
-      var pctAct = nivel.porcentaje_actual == null ? nivel.nivel_porcentaje : nivel.porcentaje_actual;
       var avance = nivel.siguiente ? Math.max(4, Math.min(100, 100 * (Number(nivel.prima_12m) || 0) / ((Number(nivel.prima_12m) || 0) + (Number(nivel.falta_prima) || 1)))) : 100;
-      nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Nivel ' + E(nivel.nivel) + ' · ' + E(String(pctAct).replace('.', ',')) + ' % de la comisión</h3>' +
+      nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Nivel ' + E(nivel.nivel) + '</h3>' +
         '<p class="ayuda">' + E(nivel.nivel_beneficios || '') + '</p>' +
         (nivel.siguiente ? '<div class="barra-nivel"><span style="width:' + avance + '%"></span></div>' +
           '<p>Para subir a <b>' + E(nivel.siguiente) + '</b> (' + E(String(nivel.siguiente_porcentaje).replace('.', ',')) + ' %) le faltan <b>' + L.pesos(nivel.falta_prima) + '</b> de prima recaudada en los últimos 12 meses' +
