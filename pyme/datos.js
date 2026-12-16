@@ -443,6 +443,7 @@
     activarAliadoLevelup: async function () { exigir(); var r = await sb.rpc('activar_aliado_levelup'); if (r.error) throw r.error; return r.data || {}; },
     guardarAliadosPreaprobados: async function (filas) { exigir(); return revisar(await sb.rpc('guardar_aliados_preaprobados', { p_filas: filas })); },
     estadisticasUsuarios: async function () { exigir(); return revisar(await sb.rpc('estadisticas_usuarios')); },
+    embudoSemanal: async function (semanas) { exigir(); return revisar(await sb.rpc('embudo_semanal', { p_semanas: semanas || 8 })); },
     metricasWeb: async function (dias) { exigir(); return revisar(await sb.rpc('metricas_web', { p_dias: dias || 30 })); },
     controlCotizacion: async function (cliente, ramo, conDocumentos, usuarioId) { exigir(); return revisar(await sb.rpc('control_cotizacion_formal', { p_cliente: cliente || null, p_ramo: ramo || null, p_con_documentos: !!conDocumentos, p_usuario: usuarioId || null })); },
     prioridadesAliados: async function () { exigir(); var r = revisar(await sb.rpc('rendimiento_aliados', { p_dias: 365 })) || []; var m = {}; r.forEach(function (x) { m[x.usuario_id] = x; }); return m; },

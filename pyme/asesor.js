@@ -361,12 +361,18 @@
   async function verMetricas() { vista('vMetricas'); await pintarMetricas(); }
   async function pintarMetricas() {
     var z = $('cuerpoMetricas'); z.innerHTML = '<p class="nada">Cargando…</p>';
+    var emb = []; var pEmb = L.embudoSemanal(8).catch(function () { return []; });
     var m; try { m = await L.metricasWeb(Number($('diasMetricas').value)); } catch (e) { z.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
+    emb = (await pEmb) || [];
     if (!m || !m.sesiones) { z.innerHTML = '<div class="vacio">Todavía no hay visitas registradas en este periodo. La medición empezó el 5 de diciembre de 2026.</div>'; return; }
     var pct = function (a, b) { return b ? Math.round(100 * a / b) + ' %' : '—'; };
     var num = function (n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
     var tabla = function (cab, filas) { return '<div class="tabla-scroll"><table class="tabla"><thead><tr>' + cab.map(function (c, i) { return '<th' + (i ? ' class="num"' : '') + '>' + E(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + filas.join('') + '</tbody></table></div>'; };
-    z.innerHTML = '<div class="tarjeta"><div class="resumen-cartera">' +
+    var tEmb = !emb.length ? '' : '<div class="tarjeta"><h3>Embudo semanal de Justa</h3>' + tabla(['Semana del', 'Visitantes', 'Conversaron', 'Cotizaron en línea', 'Solicitudes', 'Cotizaciones enviadas', 'Negocios ganados', 'Visita a solicitud'], emb.map(function (w, i) {
+        var prev = emb[i + 1], flecha = function (k) { return !prev || w[k] === prev[k] ? '' : (w[k] > prev[k] ? ' <small class="sube">▲</small>' : ' <small class="baja">▼</small>'); };
+        return '<tr><td>' + E(L.fecha(w.semana)) + (i === 0 ? ' <small>(en curso)</small>' : '') + '</td>' + ['visitas', 'conversaciones', 'cotizaciones_linea', 'solicitudes', 'cotizaciones_enviadas', 'emitidas'].map(function (k) { return '<td class="num">' + num(w[k]) + flecha(k) + '</td>'; }).join('') + '<td class="num">' + pct(w.solicitudes, w.visitas) + '</td></tr>'; })) +
+      '<p class="ayuda">Cotizaciones enviadas son las que el equipo mandó por correo. Negocios ganados son los que los aliados cerraron o que se emitieron en la semana. La flecha compara con la semana anterior.</p></div>';
+    z.innerHTML = tEmb + '<div class="tarjeta"><div class="resumen-cartera">' +
       '<div><span>Visitantes (sesiones)</span><strong>' + num(m.sesiones) + '</strong></div>' +
       '<div><span>Conversaron con Justa</span><strong>' + num(m.chats) + ' <small>(' + pct(m.chats, m.sesiones) + ')</small></strong></div>' +
       '<div><span>Solicitudes radicadas</span><strong>' + num(m.solicitudes) + ' <small>(' + pct(m.solicitudes, m.chats) + ' de los chats)</small></strong></div>' +
