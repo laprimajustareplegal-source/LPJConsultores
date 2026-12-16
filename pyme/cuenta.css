@@ -396,3 +396,8 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 .cli-dat{font-size:14px;color:var(--gris-texto)}
 .cli-det{padding:12px 14px}
 .cli-cruzada{background:#f0f6ff;border-radius:8px;padding:8px 12px}
+.kit-cab{display:flex;gap:18px;align-items:flex-start}
+.kit-qr{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.kit-qr img{border:1px solid #e3e8f2;border-radius:10px;background:#fff}
+.kit-cab>div:last-child{flex:1;min-width:0}
+@media (max-width:640px){.kit-cab{flex-direction:column;align-items:stretch}.kit-qr{flex-direction:row}}

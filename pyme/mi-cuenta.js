@@ -1377,8 +1377,9 @@
   // ---------- Kit de venta del aliado: mensajes por ramo con su enlace personal ----------
   var KIT_VENTA = [
     ['Presentarse', '', 'Hola, le cuento que ahora estoy asesorando seguros con LPJ Consultores, una agencia que trabaja con más de 15 aseguradoras. Si tiene algún seguro por renovar o quiere comparar lo que paga hoy, con gusto le ayudo. Aquí puede pedir una cotización'],
-    ['Carro o moto', '', 'Hola, ¿cuándo se le vence el seguro del carro? Le puedo comparar precios y coberturas con varias aseguradoras, sin compromiso. Mándeme la placa o pida el valor aquí'],
-    ['Hogar', '', 'Hola, ¿tiene asegurado su apartamento o su casa? Un seguro de hogar suele costar menos de lo que la gente cree y cubre daños por agua, robo y responsabilidad con los vecinos. Le cotizo con varias aseguradoras, aquí puede empezar'],
+    ['Carro o moto', 'seguros/seguro-de-autos.html', 'Hola, ¿cuándo se le vence el seguro del carro? Le puedo comparar precios y coberturas con varias aseguradoras, sin compromiso. Mándeme la placa o pida el valor aquí'],
+    ['Hogar', 'seguros/seguro-de-hogar.html', 'Hola, ¿tiene asegurado su apartamento o su casa? Un seguro de hogar suele costar menos de lo que la gente cree y cubre daños por agua, robo y responsabilidad con los vecinos. Le cotizo con varias aseguradoras, aquí puede empezar'],
+    ['Arriendo', 'seguros/seguro-de-arrendamiento.html', 'Hola, ¿tiene un inmueble arrendado o por arrendar? Con un seguro de arrendamiento, si el inquilino deja de pagar, la aseguradora le responde por el canon y la administración. Le ayudo con el estudio del inquilino, aquí puede empezar'],
     ['Vida', '', 'Hola, si tiene personas que dependen de usted vale la pena revisar cuánto costaría protegerlas con un seguro de vida. Le hago la cotización sin compromiso, aquí puede empezar'],
     ['Salud', '', 'Hola, le puedo comparar planes de medicina prepagada y pólizas de salud de varias compañías para que vea cuál le sirve más y cuánto cuesta. Sin compromiso, aquí puede pedir la cotización'],
     ['Pyme', 'seguros/seguro-pyme-multirriesgo.html', 'Hola, ¿el negocio tiene póliza? Una pyme puede asegurar el local, la mercancía, los equipos y la responsabilidad con clientes en una sola póliza. Le hago la cotización con varias aseguradoras sin costo, aquí puede empezar'],
@@ -1395,9 +1396,13 @@
   function tarjetaKit(codigo) {
     if (!codigo) return '';
     var base = enlaceAliado(codigo, '');
-    return '<div class="tarjeta kit-venta"><h3>Su enlace y kit de venta</h3>' +
-      '<p class="ayuda">Comparta este enlace con sus clientes. Lo que pidan por él en laprimajusta.co queda a su nombre, entra a sus negocios y le avisamos por correo.</p>' +
-      '<div class="kit-enlace"><code>' + E(base) + '</code><button type="button" class="btn btn-s btn-chico" data-copiar-enlace>Copiar enlace</button></div>' +
+    var qr = 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=' + encodeURIComponent(base);
+    var msgBase = 'Hola, si necesita cotizar un seguro puede hablar con Justa, la asesora virtual de LPJ Consultores, a cualquier hora. Le responde al instante y yo le acompaño hasta que la póliza quede lista ' + base;
+    return '<div class="tarjeta kit-venta"><h3>Su Justa personal</h3>' +
+      '<div class="kit-cab"><div class="kit-qr"><img src="' + E(qr) + '" alt="Código QR de su enlace personal" width="132" height="132" loading="lazy"><a class="enlace" href="' + E(qr) + '" target="_blank" rel="noopener" download="mi-enlace-lpj.png">Descargar QR</a></div><div>' +
+      '<p class="ayuda">Comparta este enlace con sus clientes o ponga el QR en su tarjeta, su perfil de WhatsApp o su oficina. Lo que coticen con Justa por aquí queda a su nombre, entra a sus negocios y le avisamos por correo. Justa atiende a su cliente a cualquier hora y usted no tiene que volver a pedir los datos.</p>' +
+      '<div class="kit-enlace"><code>' + E(base) + '</code><button type="button" class="btn btn-s btn-chico" data-copiar-enlace>Copiar enlace</button>' +
+      '<a class="btn btn-p btn-chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msgBase) + '">Enviar por WhatsApp</a></div></div></div>' +
       '<details class="kit-mensajes"><summary>Mensajes listos para WhatsApp (' + KIT_VENTA.length + ')</summary>' +
       KIT_VENTA.map(function (k, i) {
         var msg = k[2] + ' ' + enlaceAliado(codigo, k[1]);
@@ -1502,7 +1507,7 @@
       '<div class="ini-cab">' +
         (esLevelup || !VER_NIVELES ? '' : '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong>' +
           (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>') +
-        '<div class="ini-kpis k' + kpis.length + '">' + kpis.join('') + '</div></div>' +
+        '<div class="ini-kpis k' + kpis.length + '">' + kpis.join('') + '</div></div>' + tarjetaKit(codigo) +
       '<div class="ini-grid dos">' +
         '<div class="tarjeta"><h3>Su día</h3>' +
           (pend.length ? '<h4>Seguimientos para hoy</h4><ul class="ini-lista">' + pend.slice(0, 6).map(function (o) { return '<li><b>' + E(o.cliente) + '</b><span>' + E([o.ramo, nombreEtapa[o.etapa]].filter(Boolean).join(' · ')) + (o.proximo_seguimiento < hoy ? ' · atrasado' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="nada">No tiene seguimientos pendientes hoy.</p>') +
@@ -1510,7 +1515,7 @@
           '<button type="button" class="enlace" data-ir="negocios">Ver mis negocios</button></div>' +
         '<div class="tarjeta"><h3>Hacer ahora con Justa</h3><div class="ini-acciones">' +
           acciones.map(function (a, i) { return '<button type="button" class="ini-accion" data-preg="' + i + '">' + E(a[0]) + '</button>'; }).join('') + '</div></div>' +
-      '</div>' + tarjetaKit(codigo);
+      '</div>';
     t.querySelectorAll('[data-preg]').forEach(function (b) { b.addEventListener('click', function () { preguntarChat(acciones[Number(b.getAttribute('data-preg'))][1]); }); });
     t.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { pestanaPortal(b.getAttribute('data-ir')); }); });
     t.querySelectorAll('[data-estudiar]').forEach(function (b) { b.addEventListener('click', function () { estudiar(b.getAttribute('data-estudiar')); }); });
