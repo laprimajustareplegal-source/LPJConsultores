@@ -1390,6 +1390,7 @@
       if (ctl && ctl.permitida === false) {
         t.remove();
         var MOT = {
+          ramo_bloqueado: 'En ' + (ctl.ramo || 'este ramo') + ' ya usó sus ' + ctl.ramo_cupo + ' cotizaciones formales y lleva ' + ctl.ramo_emisiones + ' pólizas emitidas. Cada póliza que emita en ese ramo le abre 10 más.',
           sin_cupo: 'Ya usó las cotizaciones formales disponibles este mes (' + ctl.cupo_mes + '). Cada póliza emitida le abre 10 más.',
           rojo_sin_documentos: 'Su emisión va por debajo del 5 % de lo que cotiza: para esta cotización formal adjunte la póliza actual del cliente o sus documentos.',
           resultados_pendientes: 'Tiene ' + ctl.vencidas_sin_resultado + ' cotizaciones de hace más de 30 días sin resultado: actualícelas en Mis negocios (emitió, perdió o sigue).',

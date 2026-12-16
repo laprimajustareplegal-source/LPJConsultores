@@ -469,6 +469,7 @@
     tiemposLpj: async function () { exigir(); var r = revisar(await sb.rpc('tiempos_lpj', { p_dias: 90 })); return (r && r[0]) || null; },
     nivelesAliado: async function () { exigir(); return revisar(await sb.from('niveles_aliado').select('*').order('orden')); },
     rendimientoAliado: async function (dias) { exigir(); return revisar(await sb.rpc('rendimiento_aliado', { p_dias: dias || 180 })); },
+    cupoRamos: async function (id) { exigir(); return revisar(await sb.rpc('cupo_ramos_aliado', id ? { p_usuario: id } : {})); },
     cupoAliado: async function () { exigir(); var r = revisar(await sb.rpc('cupo_aliado')); return (r && r[0]) || null; },
     comisionesDe: async function (aliadoId) {
       exigir();

@@ -714,9 +714,10 @@
     ids.forEach(function (id) {
       L.controlCotizacion(null, null, false, id).then(function (c) {
         var z = cont.querySelector('[data-control="' + id + '"]'); if (!z || !c) return;
-        var MOT = { sin_cupo: 'sin cupo', rojo_sin_documentos: 'en rojo (solo con documentos del cliente)', resultados_pendientes: c.vencidas_sin_resultado + ' cotizaciones vencidas sin resultado' };
+        var MOT = { resultados_pendientes: c.vencidas_sin_resultado + ' cotizaciones vencidas sin resultado', sin_contrato: 'sin contrato', por_aprobar: 'límite mientras se aprueba', pausado: 'en pausa' };
         var m = (c.motivos || []).filter(function (x) { return MOT[x]; });
-        z.innerHTML = 'Cotizaciones formales: ' + E(String(c.disponibles)) + ' de ' + E(String(c.cupo_mes)) + ' disponibles · semáforo ' + E(c.semaforo) +
+        L.cupoRamos(id).then(function (rs) { var b = (rs || []).filter(function (x) { return x.bloqueado; }); var zz = cont.querySelector('[data-control-ramos="' + id + '"]'); if (zz) zz.innerHTML = b.length ? 'Ramos en pausa por no emitir: <b>' + E(b.map(function (x) { return x.ramo + ' (' + x.cotizaciones + ' cot., ' + x.emisiones + ' emit.)'; }).join(', ')) + '</b>' : 'Todos los ramos abiertos'; }).catch(function () {});
+        z.innerHTML = '<span data-control-ramos="' + E(id) + '"></span> · semáforo general ' + E(c.semaforo) +
           (m.length ? ' · <b>bloqueado: ' + E(m.map(function (x) { return MOT[x]; }).join(', ')) + '</b>' : '') + (c.excepcion_hasta ? ' · excepción hasta ' + E(L.fecha(c.excepcion_hasta)) : '');
       }).catch(function () {});
     });

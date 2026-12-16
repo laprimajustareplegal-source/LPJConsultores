@@ -1521,6 +1521,8 @@
     if (!esAliado) { t.innerHTML = ''; return; }
     t.innerHTML = '<p class="nada">Cargando…</p>';
     var ramos, cupo, nivel = null, niveles = [], tiempos = null;
+    var cupoR = [];
+    try { cupoR = await L.cupoRamos() || []; } catch (e) { cupoR = []; }
     try { var r = await Promise.all([L.rendimientoAliado(180), L.cupoAliado(), L.nivelAliado().catch(function () { return null; }), L.nivelesAliado().catch(function () { return []; }), L.tiemposLpj().catch(function () { return null; }), L.controlCotizacion(null, null, false).catch(function () { return null; })]); ramos = r[0] || []; cupo = r[1]; nivel = r[2]; niveles = r[3] || []; tiempos = r[4]; var ctl = r[5]; }
     catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
     var color = { verde: 'sem-verde', amarillo: 'sem-amarillo', rojo: 'sem-rojo', 'en curso': 'sem-curso' };
@@ -1551,19 +1553,28 @@
       (tiempos.mis_solicitudes ? '<div><span>Sus solicitudes (mediana)</span><strong>' + horas(tiempos.mi_mediana_horas) + '</strong></div>' : '') +
       '<div><span>Pago de comisiones</span><strong>Los 30 de cada mes</strong></div></div>' +
       '<p class="ayuda">Lo que llega antes de las 2:30 p. m. se atiende el mismo día hábil. Lo que depende de la aseguradora sigue sus tiempos, y aquí le mostramos el avance.</p></div>' : '';
-    var MOT = { sin_cupo: 'Ya usó las cotizaciones formales de este mes. Con cada póliza emitida se le abren 10 más.',
+    var bloqueados = cupoR.filter(function (x) { return x.bloqueado; });
+    var MOT = { ramo_bloqueado: '', sin_cupo: 'Ya usó las cotizaciones formales de este mes. Con cada póliza emitida se le abren 10 más.',
       rojo_sin_documentos: 'Su emisión va por debajo del 5 %: sus cotizaciones formales necesitan los documentos del cliente (SARLAFT firmado, RUT o cédula y póliza actual).',
       resultados_pendientes: 'Tiene ' + (ctl && ctl.vencidas_sin_resultado) + ' cotizaciones de más de 30 días sin resultado. Actualícelas en Mis negocios (emitió, perdió o sigue) para volver a pedir cotizaciones formales.',
       por_aprobar: 'Ya pidió cotizaciones formales para 2 clientes, el límite mientras aprobamos su vinculación. A esos mismos clientes les puede seguir cotizando otros ramos. Con la aprobación, en máximo 2 días hábiles, queda con el cupo completo.' };
     var mot = ctl ? (ctl.motivos || []).filter(function (x) { return MOT[x]; }) : [];
     var avisoCtl = mot.length && !ctl.excepcion_hasta ? '<div class="tarjeta aviso-control"><h3>Sus cotizaciones formales están en pausa</h3><ul>' + mot.map(function (x) { return '<li>' + E(MOT[x]) + '</li>'; }).join('') + '</ul><p class="ayuda">Los valores estimados de Justa siguen ilimitados. Las solicitudes de quienes emiten se atienden primero.</p></div>' : '';
-    t.innerHTML = avisoCtl + nivelHtml + velHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
+    var cupoHtml = '<div class="tarjeta"><h3>Sus cotizaciones formales por ramo</h3>' +
+      '<p class="ayuda">Cada ramo arranca con 5 cotizaciones formales, y cada póliza que emite en ese ramo le abre 10 más (la meta es emitir 1 de cada 10). Si se le acaban en un ramo, ese ramo queda en pausa hasta que emita y los demás siguen abiertos. Se cuentan los últimos 12 meses. Los valores estimados que le da Justa son ilimitados y no gastan cupo.</p>' +
+      (bloqueados.length ? '<p class="alerta-texto">En pausa por ahora ' + E(bloqueados.map(function (x) { return x.ramo; }).join(', ')) + '. Emitiendo en esos ramos se le vuelven a abrir.</p>' : '') +
+      '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Ramo</th><th class="num">Cotizadas</th><th class="num">Emitidas</th><th class="num">Disponibles</th><th>Estado</th></tr></thead><tbody>' +
+      cupoR.map(function (x) {
+        return '<tr><td><b>' + E(x.ramo) + '</b></td><td class="num">' + x.cotizaciones + '</td><td class="num">' + x.emisiones + '</td><td class="num">' + x.disponibles + ' de ' + x.cupo + '</td>' +
+          '<td>' + (x.bloqueado ? '<span class="chip chip-rojo">En pausa hasta que emita</span>' : x.disponibles <= 2 ? '<span class="chip chip-ambar">Quedan pocas</span>' : '<span class="chip chip-verde">Abierto</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    t.innerHTML = avisoCtl + nivelHtml + cupoHtml + velHtml + '<div class="tarjeta"><h3>Su rendimiento del último año</h3>' +
       '<div class="resumen-cartera">' +
         '<div><span>Cotizaciones pedidas</span><strong>' + c.cotizaciones_total + '</strong></div>' +
         '<div><span>Pólizas emitidas</span><strong>' + c.emisiones_total + '</strong></div>' +
         '<div class="' + (c.estado === 'rojo' ? 'alerta' : '') + '"><span>Emisión sobre cotización (meta 10 %)</span><strong>' + tasa + '</strong></div>' +
-        '<div><span>Cotizaciones formales disponibles</span><strong>' + c.disponibles + '</strong></div>' +
-      '</div><p class="ayuda">' + cupoTxt + ' Los valores estimados que le da Justa son ilimitados y no gastan cupo. Para empresas y negocios grandes, la cotización formal se pide con los documentos del cliente (SARLAFT firmado, RUT o cámara de comercio y póliza actual): son los mismos que se necesitan para emitir. Las cotizaciones formales vencen a los 30 días; reporte el resultado en Mis negocios. Quienes emiten se atienden primero.</p></div>' +
+        '<div class="' + (bloqueados.length ? 'alerta' : '') + '"><span>Ramos en pausa</span><strong>' + bloqueados.length + '</strong></div>' +
+      '</div><p class="ayuda">Para empresas y negocios grandes, la cotización formal se pide con los documentos del cliente (SARLAFT firmado, RUT o cámara de comercio y póliza actual), que son los mismos que se necesitan para emitir. Las cotizaciones formales vencen a los 30 días, así que reporte el resultado en Mis negocios. Quienes emiten se atienden primero.</p></div>' +
       '<div class="tarjeta"><h3>Por ramo (últimos 6 meses)</h3>' +
       (ramos.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Ramo</th><th class="num">Cotizadas</th><th class="num">Emitidas</th><th class="num">Prima emitida</th><th>Emisión</th><th>Estado</th></tr></thead><tbody>' +
         ramos.map(function (x) {
