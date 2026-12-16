@@ -5,7 +5,7 @@
 -- Los valores estimados de Justa no gastan cupo. El equipo puede dar una excepción con fecha (autoriza_cotizar_hasta).
 insert into public.parametros_aliados (clave, valor) values ('cupo_inicial_ramo', 5) on conflict (clave) do nothing;
 insert into public.parametros_aliados (clave, valor) values ('cotizaciones_por_emision', 10) on conflict (clave) do nothing;
-insert into public.parametros_aliados (clave, valor) values ('cupo_maximo_ramo', 30) on conflict (clave) do nothing;
+insert into public.parametros_aliados (clave, valor) values ('cupo_maximo_ramo', 60) on conflict (clave) do nothing;
 update public.parametros_aliados set valor = 10 where clave = 'cupo_inicial_ramo';
 
 create or replace function public.cupo_ramos_srv(p_usuario uuid)
@@ -15,7 +15,7 @@ declare base int; por int; tope int;
 begin
   select coalesce((select valor from public.parametros_aliados where clave = 'cupo_inicial_ramo'), 5)::int,
          coalesce((select valor from public.parametros_aliados where clave = 'cotizaciones_por_emision'), 10)::int,
-         coalesce((select valor from public.parametros_aliados where clave = 'cupo_maximo_ramo'), 30)::int into base, por, tope;
+         coalesce((select valor from public.parametros_aliados where clave = 'cupo_maximo_ramo'), 60)::int into base, por, tope;
   return query
   with m as (select * from public.movimientos_aliado(p_usuario, current_date - 365)),
   g as (
