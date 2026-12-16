@@ -7,7 +7,7 @@
   var usuario = null, perfil = null, solicitudes = [], saliendo = false, errorCarga = '';
   var NOTICIAS_ALIADOS = false;   // noticias apagadas por ahora en el portal del aliado (15/12/2026); true para mostrarlas
   var acadOmitida = false;   // el aliado eligió no hacer la Academia (ya sabe de seguros)
-  var esAliado = false, esEquipo = false, clienteDocs = '', esLevelup = false;
+  var esAliado = false, esEquipo = false, clienteDocs = '', esLevelup = false, clienteDocsNombre = '';
   var VER_NIVELES = false;   // dic 2026: aliados nuevos con 60 % fijo; la escala por niveles está en pausa y no se muestra   // esLevelup: aliado que ya trabajaba con LPJ (comisión fija; no ve escala ni comisiones estimadas)   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
 
   function $(id) { return document.getElementById(id); }
@@ -246,7 +246,7 @@
     { g: 'inicio', s: [['inicio', 'Inicio']] },
     { g: 'justa', s: [['asesor', 'Chat con Justa'], ['conversaciones', 'Conversaciones anteriores']] },
     { g: 'negocios', s: [['negocios', 'Mis negocios'], ['solicitudes', 'Solicitudes al equipo']] },
-    { g: 'clientes', s: [['polizas', 'Pólizas'], ['cartera', 'Pagos'], ['documentos', 'Documentos']] },
+    { g: 'clientes', s: [['clientes', 'Clientes'], ['polizas', 'Pólizas'], ['cartera', 'Pagos'], ['documentos', 'Documentos']] },
     { g: 'resultados', s: [['rendimiento', 'Rendimiento'], ['comisiones', 'Comisiones']] },
     { g: 'cuenta', s: [['datos', 'Mis datos'], ['vinculacion', 'Vinculación'], ['academia', 'Academia']] }
   ];
@@ -265,6 +265,7 @@
   function pestanaPortal(t) {
     marcarGrupo(t);
     document.querySelectorAll('.tabs button[data-t]').forEach(function (b) { b.classList.toggle('act', b.getAttribute('data-t') === t); });
+    ver('tClientes', t === 'clientes'); if (t === 'clientes') pintarClientes();
     ver('tSolicitudes', t === 'solicitudes'); ver('tPolizas', t === 'polizas'); ver('tDocumentos', t === 'documentos');
     ver('tCartera', t === 'cartera'); ver('tComisiones', t === 'comisiones'); ver('tRendimiento', t === 'rendimiento'); ver('tNegocios', t === 'negocios');
     ver('tInicio', t === 'inicio'); ver('tAcademia', t === 'academia'); ver('tVinculacion', t === 'vinculacion');
@@ -299,7 +300,7 @@
     var nombre = perfil && perfil.nombre ? perfil.nombre.split(' ')[0] : '';
     $('hola').textContent = 'Hola' + (nombre ? ', ' + nombre : '');
     $('holaSub').textContent = (esAliado ? 'Cuenta de aliado · ' : '') + (perfil && perfil.empresa ? perfil.empresa + ' · ' : '') + usuario.email;
-    ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado);
+    ver('tabComisiones', esAliado); ver('tabRendimiento', esAliado); ver('tabNegocios', esAliado); ver('tabClientes', esAliado);
     ver('tabInicio', esAliado); ver('tabAcademia', esAliado); ver('tabVinculacion', esAliado);
     ver('tabAsesor', esAliado); ver('tabNoticias', esAliado && NOTICIAS_ALIADOS);
     if (esAliado) chatEnPortal(); else chatFlotante();
@@ -643,6 +644,7 @@
     if (esAliado) {
       var clientes = clientesAliado();
       try { (await L.clientesDocumentos() || []).forEach(function (c) { if (!clientes.some(function (x) { return x.nit === c.nit; })) clientes.push({ nit: c.nit, nombre: c.nombre }); }); } catch (e) { /* solo los de solicitudes */ }
+      if (clienteDocs && !clientes.some(function (c) { return c.nit === clienteDocs; })) clientes.unshift({ nit: clienteDocs, nombre: clienteDocsNombre || 'Cliente' });
       if (!clientes.length) { t.innerHTML = '<div class="vacio">Aquí verá los documentos de cada cliente cuando nos envíe su primera solicitud o le mande a Justa el RUT, la cámara o la cédula de un cliente.<br><a class="btn btn-p" href="./#cotizar">Cotizar para un cliente</a></div>'; return; }
       if (!clientes.some(function (c) { return c.nit === clienteDocs; })) clienteDocs = clientes[0].nit;
       selector = '<label class="sel-cliente">Cliente<select id="selClienteDocs">' + clientes.map(function (c) {
@@ -738,6 +740,117 @@
     activarExtrasPolizas(t);
   }
 
+
+
+  // ---------- Clientes del aliado: directorio con sus pólizas, negocios, documentos y venta cruzada ----------
+  var filtroCli = { q: '', orden: 'vence' };
+  var RAMOS_EMPRESA = ['Daños (PYME, hogar, copropiedad)', 'Responsabilidad civil', 'Cumplimiento', 'Vida y accidentes', 'Financieros (ciber, D&O, manejo)', 'Transporte', 'Salud'];
+  function grupoRamo(r) {
+    r = String(r || '').toLowerCase();
+    if (/soat/.test(r)) return 'SOAT';
+    if (/cumplim|seriedad|disposiciones|judicial|cauci|anticipo|estabilidad/.test(r)) return 'Cumplimiento';
+    if (/auto|veh[ií]c|moto|livian|pesado|taxi|flota/.test(r)) return 'Autos';
+    if (/salud|m[eé]dic|hospital|prepagad|odontol/.test(r)) return 'Salud';
+    if (/vida|accidente|exequi|desempleo|deudor|educativ/.test(r)) return 'Vida y accidentes';
+    if (/arrend/.test(r)) return 'Arrendamiento';
+    if (/transport|mercanc|carga/.test(r)) return 'Transporte';
+    if (/ciber|d ?& ?o|directores|manejo|infidelidad|financier/.test(r)) return 'Financieros (ciber, D&O, manejo)';
+    if (/responsabilidad|\brc\b|civil/.test(r)) return 'Responsabilidad civil';
+    if (/pyme|multirriesgo|empresarial|incendio|todo riesgo|da[ñn]o|hogar|copropiedad|terremoto|sustracc|equipo|maquinaria|rotura/.test(r)) return 'Daños (PYME, hogar, copropiedad)';
+    if (/arl|riesgos laborales/.test(r)) return 'ARL';
+    return 'Otros';
+  }
+  function claveCli(nit, nombre) { var d = String(nit || '').replace(/\D/g, ''); return d.length >= 6 ? d.slice(0, 9) : String(nombre || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  async function pintarClientes() {
+    var t = $('tClientes');
+    if (!esAliado) { t.innerHTML = ''; return; }
+    t.innerHTML = '<p class="nada">Cargando…</p>';
+    var r = await Promise.all([
+      L.polizasAliado().catch(function () { return []; }), L.misPolizas().catch(function () { return []; }),
+      L.misOportunidades().catch(function () { return []; }), L.clientesDocumentos().catch(function () { return []; }),
+      L.clientesLevelup().catch(function () { return []; })
+    ]);
+    var cli = {};
+    var tomar = function (nit, nombre) {
+      var k = claveCli(nit, nombre); if (!k) return null;
+      return cli[k] || (cli[k] = { k: k, nit: nit || '', nombre: nombre || 'Cliente', polizas: [], negocios: [], docs: false, prima: 0, com: 0, prox: null, contacto: null });
+    };
+    var vistas = {};
+    (r[0] || []).forEach(function (p) {
+      var kk = [p.numero, p.ramo, p.aseguradora, p.placa, p.hasta].join('|'); if (vistas[kk]) return; vistas[kk] = true;
+      if (p.dias != null && p.dias < -90) return;
+      var c = tomar(p.identificacion, p.tomador); if (!c) return;
+      c.polizas.push({ ramo: p.ramo, aseguradora: p.aseguradora, numero: p.numero, placa: p.placa, hasta: p.hasta, dias: p.dias, prima: p.prima });
+      c.prima += Number(p.prima) || 0; c.com += Number(p.comision_estimada) || 0;
+      if (p.dias != null && p.dias >= 0 && (!c.prox || p.hasta < c.prox)) c.prox = p.hasta;
+    });
+    (r[1] || []).forEach(function (p) {
+      var c = tomar(p.cliente_nit, p.cliente); if (!c) return;
+      c.polizas.push({ ramo: p.ramo, aseguradora: p.aseguradora, numero: p.numero, placa: p.placa, hasta: p.vigencia_hasta, dias: null, prima: p.prima });
+      c.prima += Number(p.prima) || 0;
+    });
+    clientesAliado().forEach(function (x) { tomar(x.nit, x.nombre); });
+    (r[3] || []).forEach(function (x) { var c = tomar(x.nit, x.nombre); if (c) c.docs = true; });
+    (r[2] || []).forEach(function (o) {
+      if (o.etapa === 'ganada' || o.etapa === 'perdida') return;
+      var k = claveCli(o.nit, o.cliente), c = cli[k] || (o.nit ? tomar(o.nit, o.cliente) : null);
+      if (!c) { var n = String(o.cliente || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); c = Object.keys(cli).map(function (x) { return cli[x]; }).filter(function (y) { return y.nombre.toUpperCase().replace(/[^A-Z0-9]/g, '') === n; })[0]; }
+      if (c) c.negocios.push(o);
+    });
+    (r[4] || []).forEach(function (x) { var c = cli[claveCli(x.identificacion, x.nombre)]; if (c) c.contacto = x; });
+    var lista = Object.keys(cli).map(function (k) { return cli[k]; });
+    if (!lista.length) { t.innerHTML = '<div class="vacio">Aquí verá a sus clientes con sus pólizas, negocios y documentos. Si ya tiene cartera con LPJ y no aparece, pídale al equipo que la vincule a su cuenta. También puede contarle a Justa de un cliente y queda en sus negocios.</div>'; return; }
+    t.innerHTML = '<div class="tarjeta"><h3>Sus clientes</h3><div class="filtros-renov">' +
+      '<label>Buscar<input id="fcQ" placeholder="Nombre, NIT o cédula" value="' + E(filtroCli.q) + '"></label>' +
+      '<label>Ordenar por<select id="fcOrden"><option value="vence">Próximo vencimiento</option><option value="prima">Prima</option><option value="nombre">Nombre</option><option value="polizas">Número de pólizas</option></select></label>' +
+      '</div><div id="cuerpoCli"></div></div>';
+    $('fcOrden').value = filtroCli.orden;
+    var cuerpo = function () {
+      var q = filtroCli.q.toLowerCase().trim();
+      var l = lista.filter(function (c) { return !q || (c.nombre + ' ' + c.nit).toLowerCase().indexOf(q) > -1; });
+      l.sort(function (a, b) {
+        if (filtroCli.orden === 'prima') return b.prima - a.prima;
+        if (filtroCli.orden === 'nombre') return a.nombre.localeCompare(b.nombre);
+        if (filtroCli.orden === 'polizas') return b.polizas.length - a.polizas.length;
+        return (a.prox || '9999') < (b.prox || '9999') ? -1 : (a.prox || '9999') > (b.prox || '9999') ? 1 : 0;
+      });
+      var conPol = l.filter(function (c) { return c.polizas.length; }).length;
+      var prima = l.reduce(function (s, c) { return s + c.prima; }, 0);
+      var oport = l.filter(function (c) { return /^[89]\d{8}/.test(String(c.nit).replace(/\D/g, '')) && c.polizas.length; }).length;
+      $('cuerpoCli').innerHTML = '<div class="resumen-cartera"><div><span>Clientes</span><strong>' + l.length + '</strong></div><div><span>Con pólizas vigentes</span><strong>' + conPol + '</strong></div>' +
+        '<div><span>Prima anual de su cartera</span><strong>' + (prima ? L.pesos(prima) : '—') + '</strong></div><div><span>Empresas para venta cruzada</span><strong>' + oport + '</strong></div></div>' +
+        '<div class="lista-clientes">' + l.map(function (c, i) {
+          var ramos = c.polizas.map(function (p) { return grupoRamo(p.ramo); }).filter(function (v, j, a) { return a.indexOf(v) === j; });
+          var empresa = /^[89]\d{8}/.test(String(c.nit).replace(/\D/g, ''));
+          var faltan = empresa ? RAMOS_EMPRESA.filter(function (x) { return ramos.indexOf(x) < 0; }).slice(0, 4) : [];
+          var d = c.prox ? Math.round((new Date(c.prox + 'T12:00:00') - new Date()) / 86400000) : null;
+          return '<details class="cli"' + (l.length === 1 ? ' open' : '') + '><summary><span class="cli-nom"><b>' + E(c.nombre) + '</b>' + (c.nit ? '<small>' + E(c.nit) + '</small>' : '') + '</span>' +
+            '<span class="cli-dat">' + c.polizas.length + ' póliza' + (c.polizas.length === 1 ? '' : 's') + (c.prima ? ' · ' + L.pesos(c.prima) : '') + '</span>' +
+            '<span class="cli-dat">' + (c.prox ? (d <= 30 ? '<span class="chip chip-rojo">Vence en ' + d + ' días</span>' : d <= 60 ? '<span class="chip chip-ambar">Vence en ' + d + ' días</span>' : 'Próximo vencimiento ' + L.fecha(c.prox + 'T12:00:00')) : '') + '</span>' +
+            (c.negocios.length ? '<span class="chip chip-verde">' + c.negocios.length + ' negocio' + (c.negocios.length === 1 ? '' : 's') + ' abierto' + (c.negocios.length === 1 ? '' : 's') + '</span>' : '') + '</summary>' +
+            '<div class="cli-det">' +
+              (c.contacto && (c.contacto.email || c.contacto.celular) ? '<p class="ayuda">' + E([c.contacto.email, c.contacto.celular, c.contacto.ciudad].filter(Boolean).join(' · ')) + '</p>' : '') +
+              (c.polizas.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Póliza</th><th>Aseguradora</th><th>Vence</th><th>Prima</th></tr></thead><tbody>' + c.polizas.map(function (p) {
+                return '<tr><td>' + E(p.ramo || '') + (p.placa ? ' ' + E(p.placa) : '') + (p.numero ? '<br><small>' + E(p.numero) + '</small>' : '') + '</td><td>' + E(p.aseguradora || '') + '</td><td>' + (p.hasta ? L.fecha(p.hasta + 'T12:00:00') : '—') + '</td><td>' + (p.prima ? L.pesos(p.prima) : '—') + '</td></tr>';
+              }).join('') + '</tbody></table></div>' : '<p class="ayuda">Todavía no tiene pólizas con LPJ.</p>') +
+              (c.negocios.length ? '<p><b>Negocios abiertos</b> ' + c.negocios.map(function (o) { return E((o.ramo || 'Negocio') + ' (' + (nombreEtapa[o.etapa] || o.etapa) + ')'); }).join(', ') + '</p>' : '') +
+              (faltan.length ? '<p class="cli-cruzada"><b>Puede ofrecerle</b> ' + E(faltan.join(', ')) + '. Hoy no los tiene con usted.</p>' : '') +
+              '<div class="acciones">' +
+                '<button type="button" class="btn btn-p btn-chico" data-cli-cot="' + i + '">Pedir cotización para este cliente</button> ' +
+                (c.polizas.length ? '<button type="button" class="btn btn-s btn-chico" data-cli-pol="' + i + '">Ver sus pólizas</button> ' : '') +
+                (c.nit ? '<button type="button" class="btn btn-s btn-chico" data-cli-doc="' + i + '">Documentos' + (c.docs ? '' : ' (sin cargar)') + '</button>' : '') +
+              '</div></div></details>';
+        }).join('') + '</div>';
+      var cs = $('cuerpoCli');
+      cs.querySelectorAll('[data-cli-cot]').forEach(function (b) { b.addEventListener('click', function () { var c = l[Number(b.getAttribute('data-cli-cot'))];
+        preguntarChat('Quiero pedir una cotización formal para mi cliente ' + c.nombre + (c.nit ? ', NIT o cédula ' + c.nit : '') + '. Tiene con nosotros ' + (c.polizas.map(function (p) { return grupoRamo(p.ramo); }).filter(function (v, j, a) { return a.indexOf(v) === j; }).join(', ') || 'ninguna póliza todavía') + '. Dime qué necesitas.'); }); });
+      cs.querySelectorAll('[data-cli-pol]').forEach(function (b) { b.addEventListener('click', function () { var c = l[Number(b.getAttribute('data-cli-pol'))]; filtroPol.q = c.nit || c.nombre; filtroPol.estado = 'todas'; pestanaPortal('polizas'); }); });
+      cs.querySelectorAll('[data-cli-doc]').forEach(function (b) { b.addEventListener('click', function () { var c = l[Number(b.getAttribute('data-cli-doc'))]; clienteDocs = c.nit; clienteDocsNombre = c.nombre; pestanaPortal('documentos'); }); });
+    };
+    cuerpo();
+    $('fcQ').addEventListener('input', function () { filtroCli.q = this.value; cuerpo(); });
+    $('fcOrden').addEventListener('change', function () { filtroCli.orden = this.value; cuerpo(); });
+  }
 
   // ---------- Pólizas del aliado: tabla con filtros (vencimiento, ramo, aseguradora, cliente, estado) y vista por cliente ----------
   var filtroPol = { estado: 'vigentes', desde: '', hasta: '', ramo: '', aseg: '', q: '', vista: 'poliza', orden: 'hasta' }, datosPol = [];

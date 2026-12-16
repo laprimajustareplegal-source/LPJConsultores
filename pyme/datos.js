@@ -463,6 +463,7 @@
     borrarOportunidad: async function (id) { exigir(); revisar(await sb.from('oportunidades').delete().eq('id', id)); },
     negociosDetalle: async function () { exigir(); return revisar(await sb.rpc('negocios_detalle')); },
     soyAliadoLevelup: async function () { exigir(); var r = await sb.rpc('es_aliado_levelup'); return !r.error && r.data === true; },
+    clientesLevelup: async function () { exigir(); return revisar(await sb.from('lu_clientes').select('id_cliente,identificacion,nombre,email,celular,ciudad').limit(1000)); },
     polizasAliado: async function () { exigir(); return revisar(await sb.rpc('polizas_aliado')); },
     renovacionesRango: async function (desde, hasta) { exigir(); return revisar(await sb.rpc('renovaciones_aliado_rango', { p_desde: desde, p_hasta: hasta })); },
     renovacionesAliado: async function (dias) { exigir(); return revisar(await sb.rpc('renovaciones_aliado', { p_dias: dias || 60 })); },
