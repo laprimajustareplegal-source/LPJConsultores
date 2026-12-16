@@ -79,3 +79,8 @@ a{color:var(--lpj-claro)}
   .pasos{grid-template-columns:1fr 1fr}
 }
 @media (max-width:520px){.pasos{grid-template-columns:1fr}}
+
+/* Señales de confianza bajo los botones del titular */
+.confianza{display:flex;flex-wrap:wrap;gap:8px 26px;list-style:none;margin:28px 0 0;padding:0;color:var(--suave);font-size:.92rem}
+.confianza li{display:flex;align-items:center;gap:8px}
+.confianza li::before{content:"";width:7px;height:7px;border-radius:50%;background:#3ccf8e;flex:none}
