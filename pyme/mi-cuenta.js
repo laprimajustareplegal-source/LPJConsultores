@@ -929,6 +929,18 @@
     setTimeout(function () { inp.value = texto; if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true })); }, 150);
   }
 
+  // Dentro del portal, "Pedir cotización", "Nueva solicitud", "Cotizar un seguro" y "Renovar o mejorar" abren el chat de Justa
+  // de la cuenta (no el de la página de inicio).
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href="./#cotizar"]');
+    if (!a || !usuario) return;
+    ev.preventDefault();
+    var renovar = /renovar|mejorar/i.test(a.textContent || '');
+    preguntarChat(esAliado
+      ? (renovar ? 'Quiero renovar o mejorar una póliza de un cliente. Dime qué necesitas.' : 'Quiero pedir una cotización formal para un cliente. Dime qué documentos y datos necesitas.')
+      : (renovar ? 'Quiero renovar o mejorar una de mis pólizas.' : 'Quiero cotizar un seguro.'));
+  });
+
   // ---------- Vinculación del aliado: datos, documentos y firma electrónica del contrato ----------
   var SARLAFT_PN = 'https://www.fasecolda.com/wp-content/uploads/FCC_202508_PN_-V2025-3_VF-1.pdf';
   var SARLAFT_PJ = 'https://www.fasecolda.com/wp-content/uploads/FCC_202508-PJ_V2025-3_VF-1.pdf';
