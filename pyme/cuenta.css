@@ -246,6 +246,10 @@ body.portal-aliado .tarjeta{border-radius:14px;box-shadow:0 1px 2px rgba(16,24,4
 .ini-nivel span{color:#d6def5;font-size:.92rem}
 .ini-nivel small{color:#9aa6c2;font-size:.78rem;margin-top:8px}
 .ini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ini-kpis.k3{grid-template-columns:repeat(3,1fr)}
+.ini-grid.dos{grid-template-columns:1fr 1fr}
+.kit-mensajes>summary{cursor:pointer;font-weight:600;margin:8px 0}
+@media (max-width:760px){.ini-grid.dos{grid-template-columns:1fr}.ini-kpis.k3{grid-template-columns:1fr 1fr}}
 .ini-kpis>div{background:#fff;border:1px solid var(--gris-borde);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}
 .ini-kpis>div.alerta{border-color:#f5c26b;background:#fffaf0}
 .ini-kpis span{font-size:.78rem;color:var(--gris-texto)}

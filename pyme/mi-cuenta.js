@@ -963,13 +963,13 @@
     return '<div class="tarjeta kit-venta"><h3>Su enlace y kit de venta</h3>' +
       '<p class="ayuda">Comparta este enlace con sus clientes. Lo que pidan por él en laprimajusta.co queda a su nombre, entra a sus negocios y le avisamos por correo.</p>' +
       '<div class="kit-enlace"><code>' + E(base) + '</code><button type="button" class="btn btn-s btn-chico" data-copiar-enlace>Copiar enlace</button></div>' +
-      '<p class="ayuda">Mensajes listos para enviar por WhatsApp, cada uno con su enlace.</p>' +
+      '<details class="kit-mensajes"><summary>Mensajes listos para WhatsApp (' + KIT_VENTA.length + ')</summary>' +
       KIT_VENTA.map(function (k, i) {
         var msg = k[2] + ' ' + enlaceAliado(codigo, k[1]);
         return '<details class="kit-item"><summary>' + E(k[0]) + '</summary><p>' + E(msg) + '</p><div class="acciones">' +
           '<button type="button" class="btn btn-t btn-chico" data-kit-copiar="' + i + '">Copiar mensaje</button> ' +
           '<a class="btn btn-p btn-chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Enviar por WhatsApp</a></div></details>';
-      }).join('') + '</div>';
+      }).join('') + '</details></div>';
   }
   function activarKit(t, codigo) {
     var b = t.querySelector('[data-copiar-enlace]');
@@ -1018,6 +1018,8 @@
     });
   }
 
+  function renCount(ren) { var n = (ren || []).length; return n ? n + ' renovaci' + (n === 1 ? 'ón' : 'ones') + ' en 45 días' : 'Sin renovaciones en 45 días'; }
+
   async function pintarInicio() {
     var t = $('tInicio');
     if (!esAliado) { t.innerHTML = ''; return; }
@@ -1042,7 +1044,6 @@
     var sig = null;
     cat.forEach(function (n) { n.lecciones.forEach(function (l) { total++; if (apro[l[0]]) aprob++; else if (!sig) sig = { id: l[0], nombre: l[1], nivel: n.nivel, nivelNombre: n.nombre }; }); });
     var pctAc = total ? Math.round(100 * aprob / total) : 0;
-    var pctCom = nivel ? (nivel.porcentaje_actual == null ? nivel.nivel_porcentaje : nivel.porcentaje_actual) : 60;
     var tasa = cupo.tasa_total == null ? '—' : String(cupo.tasa_total).replace('.', ',') + ' %';
     var acciones = [
       ['Valor estimado para un cliente', 'Necesito un valor estimado para un cliente.'],
@@ -1052,29 +1053,28 @@
       ['Redactar un correo a un prospecto', 'Ayúdame a redactar un correo para un prospecto empresarial.'],
       ['Practicar una venta', 'Quiero practicar una venta. Haz de cliente difícil.']
     ];
+    // Inicio compacto: cada dato aparece una sola vez (la Academia y el contrato van en la ruta mientras no esté completa).
+    var ruta = tarjetaRuta(estV, cat, apro, ops);
+    var kpis = [
+      '<div><span>Cotizaciones formales disponibles</span><strong>' + (cupo.disponibles == null ? '—' : cupo.disponibles) + '</strong><small>Valores estimados ilimitados</small></div>',
+      '<div><span>Emisión sobre cotización</span><strong>' + tasa + '</strong><small>Meta 10 %</small></div>',
+      '<div><span>Negocios abiertos</span><strong>' + abiertas.length + '</strong><small>' + (renCount(ren)) + '</small></div>'
+    ];
+    if (!ruta && !acadOmitida && pctAc < 100) kpis.push('<div><span>Academia</span><strong>' + pctAc + ' %</strong><small>' + aprob + ' de ' + total + ' lecciones</small></div>');
     t.innerHTML =
-      (estV === 'pendiente' || estV === 'devuelto' ? '<div class="aviso-atencion"><span>' + (estV === 'devuelto' ? 'El equipo le pidió ajustar algo en su vinculación.' : 'Falta firmar su contrato con LPJ. Sin él no se pueden pedir cotizaciones formales.') + '</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Completar mi vinculación</button></div>' : '') +
-      tarjetaRuta(estV, cat, apro, ops) +
-      (noticias.length ? '<div class="tarjeta noticias-ini"><div class="ruta-cab"><h3>Noticias de las aseguradoras</h3><button type="button" class="enlace" data-ir="noticias">Ver todas</button></div>' + noticias.map(tarjetaNoticia).join('') + '</div>' : '') +
+      (estV === 'devuelto' ? '<div class="aviso-atencion"><span>El equipo le pidió ajustar algo en su vinculación.</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Revisar mi vinculación</button></div>' : '') +
+      ruta +
       '<div class="ini-cab">' +
-        '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong><span>' + E(String(pctCom).replace('.', ',')) + ' % de la comisión</span>' +
+        '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong>' +
           (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>' +
-        '<div class="ini-kpis">' +
-          '<div><span>Emisión sobre cotización</span><strong>' + tasa + '</strong><small>Meta 10 %</small></div>' +
-          '<div><span>Cotizaciones formales disponibles</span><strong>' + (cupo.disponibles == null ? '—' : cupo.disponibles) + '</strong><small>Estimados ilimitados</small></div>' +
-          '<div class="' + (pend.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pend.length + '</strong><small>' + abiertas.length + ' negocios abiertos</small></div>' +
-          '<div><span>Academia</span><strong>' + pctAc + ' %</strong><small>' + aprob + ' de ' + total + ' lecciones</small></div>' +
-        '</div></div>' +
-      '<div class="ini-grid">' +
-        '<div class="tarjeta"><h3>Hacer ahora con Justa</h3><div class="ini-acciones">' +
-          acciones.map(function (a, i) { return '<button type="button" class="ini-accion" data-preg="' + i + '">' + E(a[0]) + '</button>'; }).join('') + '</div></div>' +
+        '<div class="ini-kpis k' + kpis.length + '">' + kpis.join('') + '</div></div>' +
+      '<div class="ini-grid dos">' +
         '<div class="tarjeta"><h3>Su día</h3>' +
-          (pend.length ? '<ul class="ini-lista">' + pend.slice(0, 6).map(function (o) { return '<li><b>' + E(o.cliente) + '</b><span>' + E([o.ramo, nombreEtapa[o.etapa]].filter(Boolean).join(' · ')) + (o.proximo_seguimiento < hoy ? ' · atrasado' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="nada">No tiene seguimientos pendientes hoy.</p>') +
+          (pend.length ? '<h4>Seguimientos para hoy</h4><ul class="ini-lista">' + pend.slice(0, 6).map(function (o) { return '<li><b>' + E(o.cliente) + '</b><span>' + E([o.ramo, nombreEtapa[o.etapa]].filter(Boolean).join(' · ')) + (o.proximo_seguimiento < hoy ? ' · atrasado' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="nada">No tiene seguimientos pendientes hoy.</p>') +
           (ren.length ? '<h4>Renovaciones próximas</h4><ul class="ini-lista">' + ren.slice(0, 5).map(function (x) { return '<li><b>' + E(x.tomador || '') + '</b><span>' + E([x.ramo, x.aseguradora].filter(Boolean).join(' · ')) + ' · vence en ' + x.dias + ' días</span></li>'; }).join('') + '</ul>' : '') +
           '<button type="button" class="enlace" data-ir="negocios">Ver mis negocios</button></div>' +
-        '<div class="tarjeta ini-academia"><h3>Academia LPJ</h3><div class="barra-nivel"><span style="width:' + Math.max(3, pctAc) + '%"></span></div>' +
-          (acadOmitida && !aprob ? '<p>Eligió no hacer los cursos porque ya conoce los seguros. Puede tomarlos cuando quiera.</p><div class="acciones"><button type="button" class="btn btn-t" data-ir="academia">Ver el pensum</button></div>' : sig ? '<p>Siguiente lección <b>' + E(sig.nombre) + '</b><br><small>Nivel ' + sig.nivel + ', ' + E(sig.nivelNombre) + '</small></p><div class="acciones"><button type="button" class="btn btn-p" data-estudiar="' + E(sig.id) + '">Estudiar ahora</button> <button type="button" class="btn btn-t" data-ir="academia">Ver la ruta</button></div>'
-               : '<p>Completó la ruta. Ya es Asesor experto LPJ.</p><div class="acciones"><button type="button" class="btn btn-p" data-ir="academia">Descargar mi diploma</button></div>') + '</div>' +
+        '<div class="tarjeta"><h3>Hacer ahora con Justa</h3><div class="ini-acciones">' +
+          acciones.map(function (a, i) { return '<button type="button" class="ini-accion" data-preg="' + i + '">' + E(a[0]) + '</button>'; }).join('') + '</div></div>' +
       '</div>' + tarjetaKit(codigo);
     t.querySelectorAll('[data-preg]').forEach(function (b) { b.addEventListener('click', function () { preguntarChat(acciones[Number(b.getAttribute('data-preg'))][1]); }); });
     t.querySelectorAll('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { pestanaPortal(b.getAttribute('data-ir')); }); });
