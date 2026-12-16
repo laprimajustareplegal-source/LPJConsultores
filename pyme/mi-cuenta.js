@@ -748,7 +748,8 @@
   // Mensaje de WhatsApp sugerido según la etapa del negocio, listo para copiar o enviar.
   function mensajeEtapa(o) {
     var yo = perfil && perfil.nombre ? perfil.nombre.split(' ')[0] : '';
-    var ramo = o.ramo ? 'su seguro de ' + o.ramo.toLowerCase() : 'su seguro';
+    var r = String(o.ramo || '').toLowerCase().replace(/\b(rc|rce|soat|pyme|arl|d&o|sas)\b/g, function (x) { return x.toUpperCase(); });
+    var ramo = r ? 'su póliza de ' + r : 'su seguro';
     var vence = o.vencimiento ? ', que vence el ' + L.fecha(o.vencimiento + 'T12:00:00') : '';
     var hola = 'Hola, ¿cómo está? ' + (yo ? 'Le saluda ' + yo + ' de LPJ Consultores. ' : '');
     var m = {
@@ -760,6 +761,8 @@
       ganada: hola + 'Gracias por confiar en nosotros. ' + ramo.charAt(0).toUpperCase() + ramo.slice(1) + ' ya quedó emitido. Cualquier cosa que necesite, aquí estoy.',
       perdida: hola + 'Gracias por su tiempo. Le dejo mis datos para cuando quiera revisar ' + ramo + ' u otro seguro.'
     };
+    if (o.origen === 'renovacion' && (o.etapa === 'prospecto' || o.etapa === 'diagnostico'))
+      return hola + 'Le escribo porque ' + ramo + vence + '. Quiero dejarle la renovación lista a tiempo y revisar si hay una opción mejor en precio o coberturas. ¿Le parece si la revisamos esta semana?';
     return m[o.etapa] || m.prospecto;
   }
   function bloqueSeguimiento(o) {
