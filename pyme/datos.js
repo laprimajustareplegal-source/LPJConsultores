@@ -225,6 +225,7 @@
       var u = await LPJ.usuario();
       var limpio = {};
       ['nombre', 'celular', 'empresa', 'nit'].forEach(function (k) { if (cambios[k] !== undefined) limpio[k] = String(cambios[k]).slice(0, 200); });
+      if (typeof cambios.recordatorio_whatsapp === 'boolean') limpio.recordatorio_whatsapp = cambios.recordatorio_whatsapp;
       if (!Object.keys(limpio).length) return;
       revisar(await sb.from('perfiles').update(limpio).eq('id', u.id));
     },
@@ -444,6 +445,7 @@
       return revisar(await sb.from('oportunidades').insert(datos).select().single());
     },
     borrarOportunidad: async function (id) { exigir(); revisar(await sb.from('oportunidades').delete().eq('id', id)); },
+    negociosDetalle: async function () { exigir(); return revisar(await sb.rpc('negocios_detalle')); },
     renovacionesAliado: async function (dias) { exigir(); return revisar(await sb.rpc('renovaciones_aliado', { p_dias: dias || 60 })); },
     tiemposLpj: async function () { exigir(); var r = revisar(await sb.rpc('tiempos_lpj', { p_dias: 90 })); return (r && r[0]) || null; },
     nivelesAliado: async function () { exigir(); return revisar(await sb.from('niveles_aliado').select('*').order('orden')); },

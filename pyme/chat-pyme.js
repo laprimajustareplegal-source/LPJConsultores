@@ -170,7 +170,7 @@
     if (CONFIG.apiChat && !window.LPJ_MULTIRAMO && $('pcNota')) $('pcNota').textContent = 'Asistente con IA. La cotización formal la confirma su asesor.';
     if (!el.mensajes) return;
     $('pcForm').addEventListener('submit', function (ev) { ev.preventDefault(); alEscribir(); });
-    ponerClip();
+    ponerClip(); ponerMicrofono();
     $('pcReiniciar').addEventListener('click', reiniciar);
     if (LPJ.configurado) {
       // La sesión se lee del navegador; si hubiera que renovarla y el servidor tarda, el chat no espera.
@@ -986,6 +986,35 @@
     zona.addEventListener('dragover', function (ev) { if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') >= 0) { ev.preventDefault(); zona.classList.add('pc-soltar'); } });
     zona.addEventListener('dragleave', function (ev) { if (!zona.contains(ev.relatedTarget)) zona.classList.remove('pc-soltar'); });
     zona.addEventListener('drop', function (ev) { zona.classList.remove('pc-soltar'); var l = Array.prototype.slice.call((ev.dataTransfer && ev.dataTransfer.files) || []); if (l.length) { ev.preventDefault(); if (!ocupado) subirClip(l); } });
+  }
+  // Micrófono: la persona dicta y el texto queda en la caja para revisarlo y enviarlo (reconocimiento de voz del navegador).
+  function ponerMicrofono() {
+    var form = $('pcForm'), caja = $('pcInput');
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!form || !caja || !Rec || $('pcMic')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'pcMic'; b.className = 'pc-clip pc-mic'; b.setAttribute('aria-label', 'Dictar con la voz');
+    b.title = 'Dictar con la voz. Por ejemplo, Hablé con Pedro de Acme, quiere PYME, llamarlo el martes.';
+    b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    var rec = null, base = '', activo = false;
+    function parar() { activo = false; b.classList.remove('grabando'); b.setAttribute('aria-pressed', 'false'); try { rec && rec.stop(); } catch (e) { /* ya paró */ } }
+    b.addEventListener('click', function () {
+      if (activo) return parar();
+      rec = new Rec(); rec.lang = 'es-CO'; rec.continuous = true; rec.interimResults = true;
+      base = caja.value ? caja.value.replace(/\s+$/, '') + ' ' : '';
+      rec.onresult = function (ev) {
+        var txt = '';
+        for (var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+        caja.value = base + txt.trim();
+        caja.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      rec.onerror = function () { parar(); };
+      rec.onend = function () { if (activo) parar(); caja.focus(); };
+      try { rec.start(); activo = true; b.classList.add('grabando'); b.setAttribute('aria-pressed', 'true'); } catch (e) { parar(); }
+    });
+    form.addEventListener('submit', function () { if (activo) parar(); }, true);
+    var clip = $('pcClip');
+    form.insertBefore(b, clip ? clip.nextSibling : form.firstChild);
   }
   function comprimir(f) {
     // Fotos pesadas: se reducen a JPEG para que pasen el límite.

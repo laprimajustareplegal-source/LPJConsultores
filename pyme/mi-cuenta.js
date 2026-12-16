@@ -221,7 +221,8 @@
       if (!f.nombre.value.trim()) return mensaje(f, 'Escriba su nombre.');
       b.disabled = true;
       try {
-        await L.guardarPerfil({ empresa: f.empresa.value.trim(), nit: f.nit.value.trim(), celular: f.celular.value.trim(), nombre: f.nombre.value.trim() });
+        if (esAliado && f.recwa.checked && f.celular.value.replace(/\D/g, '').length < 10) { b.disabled = false; return mensaje(f, 'Para el recordatorio por WhatsApp escriba su celular.'); }
+        await L.guardarPerfil({ empresa: f.empresa.value.trim(), nit: f.nit.value.trim(), celular: f.celular.value.trim(), nombre: f.nombre.value.trim(), recordatorio_whatsapp: esAliado ? f.recwa.checked : undefined });
         perfil = await L.perfil();
         mensaje(f, 'Datos guardados.', true);
         pintarSaludo(); marcarVerificado();
@@ -741,6 +742,36 @@
   // ---------- Mis negocios (CRM del aliado) ----------
   var ETAPAS = [['prospecto', 'Prospecto'], ['diagnostico', 'Diagnóstico'], ['cotizando', 'Cotizando'], ['propuesta', 'Propuesta presentada'], ['negociacion', 'Negociación'], ['ganada', 'Emitida'], ['perdida', 'Perdida']];
   var nombreEtapa = {}; ETAPAS.forEach(function (e) { nombreEtapa[e[0]] = e[1]; });
+  var detNeg = {};
+  var ESTADO_EQUIPO = { recibida: 'recibida', en_analisis: 'en la aseguradora', cotizada: 'propuesta lista', ajustes_solicitados: 'ajustes pedidos', emision_solicitada: 'emisión pedida',
+    en_emision: 'en emisión', pago_pendiente: 'pago pendiente', pago_reportado: 'pago reportado', vigente: 'emitida', cancelada: 'cancelada', abierta: 'en trámite', cerrada: 'cerrada', respondida: 'respondida' };
+  // Mensaje de WhatsApp sugerido según la etapa del negocio, listo para copiar o enviar.
+  function mensajeEtapa(o) {
+    var yo = perfil && perfil.nombre ? perfil.nombre.split(' ')[0] : '';
+    var ramo = o.ramo ? 'su seguro de ' + o.ramo.toLowerCase() : 'su seguro';
+    var vence = o.vencimiento ? ', que vence el ' + L.fecha(o.vencimiento + 'T12:00:00') : '';
+    var hola = 'Hola, ¿cómo está? ' + (yo ? 'Le saluda ' + yo + ' de LPJ Consultores. ' : '');
+    var m = {
+      prospecto: hola + 'Le escribo por ' + ramo + vence + '. Puedo compararle opciones con varias aseguradoras para mejorarle el precio o las coberturas. ¿Le parece si le cuento en 10 minutos?',
+      diagnostico: hola + 'Para armarle la mejor opción de ' + ramo + ' me ayuda con la póliza actual o con los datos principales. Con eso le comparo varias aseguradoras.',
+      cotizando: hola + 'Ya estamos cotizando ' + ramo + ' con varias aseguradoras. En cuanto tenga las opciones se las envío, normalmente en 1 a 3 días hábiles.',
+      propuesta: hola + '¿Pudo revisar la propuesta de ' + ramo + ' que le envié? Si quiere la repasamos en 10 minutos y le resuelvo las dudas.',
+      negociacion: hola + '¿Qué le falta para decidirse con ' + ramo + '? Si es el precio, déjeme intentar un ajuste con la aseguradora.',
+      ganada: hola + 'Gracias por confiar en nosotros. ' + ramo.charAt(0).toUpperCase() + ramo.slice(1) + ' ya quedó emitido. Cualquier cosa que necesite, aquí estoy.',
+      perdida: hola + 'Gracias por su tiempo. Le dejo mis datos para cuando quiera revisar ' + ramo + ' u otro seguro.'
+    };
+    return m[o.etapa] || m.prospecto;
+  }
+  function bloqueSeguimiento(o) {
+    var d = detNeg[o.id] || {}, msg = mensajeEtapa(o);
+    var tel = String(o.contacto || '').replace(/\D/g, ''); if (tel.length === 10 && tel.charAt(0) === '3') tel = '57' + tel; if (tel.length < 11) tel = '';
+    return '<div class="opo-extra">' +
+      (Number(d.comision_estimada) ? '<p><b>' + (o.etapa === 'ganada' ? 'Le dejó' : 'Le deja') + ' unos ' + L.pesos(d.comision_estimada) + '</b> <small class="ayuda">estimado con la prima y la comisión habitual de ' + E(o.ramo || 'ese ramo') + '</small></p>' : '') +
+      (d.estado_equipo ? '<p>Su cotización con el equipo está <b>' + E(ESTADO_EQUIPO[d.estado_equipo] || d.estado_equipo) + '</b>' + (d.estado_fecha ? ' desde el ' + L.fecha(d.estado_fecha) : '') + '.</p>' : '') +
+      '<h4>Mensaje sugerido para el seguimiento</h4><p class="opo-msg">' + E(msg) + '</p><div class="acciones">' +
+      '<button type="button" class="btn btn-t btn-chico" data-copiar-msg="' + E(msg) + '">Copiar mensaje</button> ' +
+      '<a class="btn btn-p btn-chico" target="_blank" rel="noopener" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msg) + '">Enviar por WhatsApp</a></div></div>';
+  }
   var opos = [], editando = null;
   function hoyISO() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function formOportunidad(o) {
@@ -762,24 +793,32 @@
     var renov = [];
     try { opos = await L.misOportunidades(); } catch (e) { t.innerHTML = '<div class="vacio">' + E(L.error(e)) + '</div>'; return; }
     try { renov = await L.renovacionesAliado(60); } catch (e) { renov = []; }
+    detNeg = {};
+    try { (await L.negociosDetalle() || []).forEach(function (d) { detNeg[d.id] = d; }); } catch (e) { detNeg = {}; }
+    var enNegocios = {}; opos.forEach(function (o) { if (o.poliza_ref) enNegocios[o.poliza_ref] = true; });
     var hoy = hoyISO();
     var abiertas = opos.filter(function (o) { return o.etapa !== 'ganada' && o.etapa !== 'perdida'; });
     var pendientes = abiertas.filter(function (o) { return o.proximo_seguimiento && o.proximo_seguimiento <= hoy; });
     var embudo = abiertas.reduce(function (s, o) { return s + (Number(o.prima_estimada) || 0); }, 0);
+    var comJuego = abiertas.reduce(function (s, o) { var d = detNeg[o.id]; return s + (d && Number(d.comision_estimada) || 0); }, 0);
     var ganadas = opos.filter(function (o) { return o.etapa === 'ganada'; }).length, cerradas = ganadas + opos.filter(function (o) { return o.etapa === 'perdida'; }).length;
     var tarjeta = function (o) {
       var tarde = o.proximo_seguimiento && o.proximo_seguimiento <= hoy && o.etapa !== 'ganada' && o.etapa !== 'perdida';
       return '<button type="button" class="opo' + (tarde ? ' opo-tarde' : '') + '" data-opo="' + E(o.id) + '"><b>' + E(o.cliente) + '</b>' +
         '<small>' + [o.ramo, o.prima_estimada ? L.pesos(o.prima_estimada) : '', o.vencimiento ? 'vence ' + L.fecha(o.vencimiento) : ''].filter(Boolean).map(E).join(' · ') + '</small>' +
-        (o.proximo_seguimiento ? '<small class="seg">Seguimiento: ' + L.fecha(o.proximo_seguimiento) + '</small>' : '') + '</button>';
+        (o.proximo_seguimiento ? '<small class="seg">Seguimiento: ' + L.fecha(o.proximo_seguimiento) + '</small>' : '') +
+        (detNeg[o.id] && detNeg[o.id].estado_equipo ? '<small class="opo-equipo">Con el equipo · ' + E(ESTADO_EQUIPO[detNeg[o.id].estado_equipo] || detNeg[o.id].estado_equipo) + '</small>' : '') +
+        (detNeg[o.id] && Number(detNeg[o.id].comision_estimada) ? '<small class="opo-com">' + (o.etapa === 'ganada' ? 'Le dejó' : 'Le deja') + ' unos ' + L.pesos(detNeg[o.id].comision_estimada) + '</small>' : '') +
+        (o.origen === 'renovacion' ? '<small class="opo-tag">Renovación</small>' : '') + (o.cerrada_auto ? '<small class="opo-tag">Cerrado con LevelUp</small>' : '') + '</button>';
     };
     t.innerHTML = '<div class="tarjeta"><h3>Mis negocios</h3><div class="resumen-cartera">' +
         '<div><span>Negocios abiertos</span><strong>' + abiertas.length + '</strong></div>' +
         '<div><span>Prima en juego</span><strong>' + L.pesos(embudo) + '</strong></div>' +
+        '<div><span>Comisión que le pueden dejar</span><strong>' + (comJuego ? L.pesos(comJuego) : '—') + '</strong></div>' +
         '<div class="' + (pendientes.length ? 'alerta' : '') + '"><span>Seguimientos para hoy</span><strong>' + pendientes.length + '</strong></div>' +
         '<div><span>Cierre (emitidos / cerrados)</span><strong>' + (cerradas ? Math.round(100 * ganadas / cerradas) + ' %' : '—') + '</strong></div></div>' +
         '<div class="acciones"><button class="btn btn-p" type="button" id="nuevaOpo">Nuevo negocio</button> <a class="btn btn-s" href="./#cotizar">Pedir cotización</a></div>' +
-        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando". Ponga siempre fecha de seguimiento: se la recordamos.</p></div>' +
+        '<p class="ayuda">Las cotizaciones que pida por aquí o por Justa entran solas en "Cotizando", las renovaciones de su cartera entran solas 45 días antes del vencimiento y, cuando la póliza aparece emitida en LevelUp, el negocio pasa solo a "Emitida". También puede dictarle a Justa o enviarle la foto de la póliza actual de un prospecto y ella crea el negocio.</p></div>' +
       '<div id="zonaFormOpo"></div>' +
       (pendientes.length ? '<div class="tarjeta"><h3>Para hacer hoy</h3><div class="opos-lista">' + pendientes.map(tarjeta).join('') + '</div></div>' : '') +
       '<div class="tablero-opos">' + ETAPAS.map(function (e) {
@@ -788,12 +827,12 @@
       }).join('') + '</div>' +
       '<div class="tarjeta"><h3>Renovaciones de su cartera (próximos 60 días)</h3>' +
         (renov.length ? '<div class="tabla-scroll"><table class="tabla"><thead><tr><th>Vence</th><th>Tomador</th><th>Ramo</th><th>Aseguradora</th><th></th></tr></thead><tbody>' +
-          renov.map(function (r, i) { return '<tr><td>' + L.fecha(r.hasta) + '<br><small>' + r.dias + ' días</small></td><td>' + E(r.tomador || '') + '</td><td>' + E(r.ramo || '') + '</td><td>' + E(r.aseguradora || '') + '</td><td><button type="button" class="enlace" data-renov="' + i + '">Llevar a mis negocios</button></td></tr>'; }).join('') +
+          renov.map(function (r, i) { return '<tr><td>' + L.fecha(r.hasta) + '<br><small>' + r.dias + ' días</small></td><td>' + E(r.tomador || '') + '</td><td>' + E(r.ramo || '') + '</td><td>' + E(r.aseguradora || '') + '</td><td>' + (enNegocios[String(r.id_poliza)] ? '<small>Ya está en sus negocios</small>' : '<button type="button" class="enlace" data-renov="' + i + '">Llevar a mis negocios</button>') + '</td></tr>'; }).join('') +
           '</tbody></table></div>' : '<div class="vacio">No tiene pólizas por vencer en los próximos 60 días, o su nombre de LevelUp aún no está vinculado a su cuenta (pídaselo al equipo).</div>') +
       '</div>';
     var abrirForm = function (o) {
       editando = o ? o.id : null;
-      var z = $('zonaFormOpo'); z.innerHTML = '<div class="tarjeta">' + formOportunidad(o) + '</div>'; z.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var z = $('zonaFormOpo'); z.innerHTML = '<div class="tarjeta">' + formOportunidad(o) + (o && o.id ? bloqueSeguimiento(o) : '') + '</div>'; z.scrollIntoView({ behavior: 'smooth', block: 'start' });
       var f = $('fOpo');
       f.etapa.addEventListener('change', function () { $('lblMotivo').classList.toggle('oculto', f.etapa.value !== 'perdida'); });
       $('cancelOpo').addEventListener('click', function () { z.innerHTML = ''; });
@@ -809,6 +848,11 @@
       });
     };
     $('nuevaOpo').addEventListener('click', function () { abrirForm(null); });
+    t.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-copiar-msg]'); if (!b) return;
+      var txt = b.getAttribute('data-copiar-msg');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar mensaje'; }, 1800); }, function () { window.prompt('Copie el mensaje', txt); });
+    });
     t.querySelectorAll('[data-opo]').forEach(function (b) { b.addEventListener('click', function () { abrirForm(opos.find(function (o) { return o.id === b.getAttribute('data-opo'); })); }); });
     t.querySelectorAll('[data-renov]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1336,6 +1380,7 @@
     f.nit.value = (perfil && perfil.nit) || '';
     f.celular.value = (perfil && perfil.celular) || '';
     f.nombre.value = (perfil && perfil.nombre) || '';
+    ver('lblRecWa', esAliado); f.recwa.checked = !!(perfil && perfil.recordatorio_whatsapp);
     mensaje(f, '');
     mensaje($('fClave'), '');
     pintarAseguradoras();
