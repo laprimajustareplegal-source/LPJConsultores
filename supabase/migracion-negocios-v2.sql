@@ -53,7 +53,10 @@ declare o record; t numeric; pct numeric; est text; f timestamptz;
 begin
   if auth.uid() is null then return; end if;
   for o in select * from public.oportunidades where usuario_id = auth.uid() loop
-    t := public.tasa_comision_ramo(o.ramo, o.aseguradora_actual);
+    t := null;
+    -- Renovación: el porcentaje real de la póliza en LevelUp; si no, el habitual del ramo y la aseguradora.
+    if o.poliza_ref is not null then select nullif(p.pct_comision, 0) into t from public.lu_polizas p where p.id_poliza::text = o.poliza_ref; end if;
+    t := coalesce(t, public.tasa_comision_ramo(o.ramo, o.aseguradora_actual));
     begin select x.porcentaje into pct from public.porcentaje_para_poliza(auth.uid(), t, nullif(o.aseguradora_actual, ''), o.ramo) x limit 1;
     exception when others then pct := 60; end;
     est := null; f := null;
@@ -87,6 +90,10 @@ begin
   where p.hasta between current_date and current_date + p_dias and coalesce(p.vigente_en_levelup, true)
   on conflict do nothing;
   get diagnostics n = row_count;
+  -- Las renovaciones que entraron sin prima la toman de LevelUp cuando la copia diaria ya la trae.
+  update public.oportunidades o set prima_estimada = round(p.prima)
+  from public.lu_polizas p
+  where o.origen = 'renovacion' and coalesce(o.prima_estimada, 0) = 0 and p.id_poliza::text = o.poliza_ref and p.prima > 0;
   return n;
 end;
 $$;

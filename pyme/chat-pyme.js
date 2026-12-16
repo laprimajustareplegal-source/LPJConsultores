@@ -226,7 +226,7 @@
   function pintarCuenta() {
     if (!el.cuenta) return;
     // Dentro del portal (Mi cuenta) el botón no sirve: la persona ya está en su cuenta.
-    if (!LPJ.configurado || /mi-cuenta\.html/.test(location.pathname)) { el.cuenta.style.display = 'none'; return; }
+    if (!LPJ.configurado || /\/mi-cuenta(\.html)?$/.test(location.pathname)) { el.cuenta.style.display = 'none'; return; }
     el.cuenta.style.display = '';
     el.cuenta.textContent = usuario ? 'Mi cuenta' : 'Ingresar';
   }
