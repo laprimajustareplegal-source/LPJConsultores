@@ -347,7 +347,37 @@
     try { pendiente = await L.enviarPendiente(); } catch (e) { pendiente = null; }
     await cargarSolicitudes();
     if (pendiente && !/^#s=/.test(location.hash)) history.replaceState(null, '', '#s=' + pendiente.id);
+    if (esAliado && await accionDesdeRecordatorio()) return;
     rutear();
+  }
+
+  // Botones del recordatorio diario por correo ("Ya lo llamé", "Pasar a cotizando"): llegan como ?neg=<id>&hacer=llame|cotizando.
+  function habilesDesdeHoy(n) {
+    var d = new Date(); d.setHours(12, 0, 0, 0);
+    while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; }
+    return d.toISOString().slice(0, 10);
+  }
+  async function accionDesdeRecordatorio() {
+    var qp = new URLSearchParams(location.search), id = qp.get('neg'), hacer = qp.get('hacer');
+    if (!id || !/^[0-9a-f-]{36}$/.test(id) || !/^(llame|cotizando)$/.test(hacer || '')) return false;
+    history.replaceState(null, '', location.pathname + '#t=negocios');
+    var txt = '';
+    try {
+      var o = (await L.misOportunidades()).filter(function (x) { return x.id === id; })[0];
+      if (!o) txt = 'No encontré ese negocio en su cuenta.';
+      else {
+        var hoy = new Date(), f = ('0' + hoy.getDate()).slice(-2) + '/' + ('0' + (hoy.getMonth() + 1)).slice(-2);
+        var cambios = hacer === 'llame'
+          ? { nota: ((o.nota ? o.nota + '\n' : '') + 'Llamado el ' + f + '.').slice(-2000), proximo_seguimiento: habilesDesdeHoy(3) }
+          : { etapa: 'cotizando', nota: ((o.nota ? o.nota + '\n' : '') + 'Pasó a cotizando el ' + f + '.').slice(-2000), proximo_seguimiento: habilesDesdeHoy(2) };
+        await L.guardarOportunidad(id, cambios);
+        txt = hacer === 'llame' ? 'Listo, anoté la llamada a ' + o.cliente + ' y le recuerdo el siguiente seguimiento el ' + L.fecha(cambios.proximo_seguimiento + 'T12:00:00') + '.'
+          : 'Listo, ' + o.cliente + ' quedó en Cotizando. Si aún no nos ha enviado los datos, pídale la cotización a Justa o use Nueva solicitud.';
+      }
+    } catch (e) { txt = 'No pude actualizar el negocio. ' + L.error(e); }
+    avisoNegocios = txt;
+    pestanaPortal('negocios');
+    return true;
   }
 
   async function cargarSolicitudes() {
@@ -789,6 +819,7 @@
       '<label class="' + (o.etapa === 'perdida' ? '' : 'oculto') + '" id="lblMotivo">Por qué se perdió<input name="motivo" maxlength="300" value="' + E(o.motivo_perdida || '') + '"></label>' +
       '<div class="acciones"><button class="btn btn-p" type="submit">Guardar</button> <button class="btn btn-t" type="button" id="cancelOpo">Cancelar</button>' + (o.id ? ' <button class="btn btn-t" type="button" id="borrarOpo">Borrar</button>' : '') + '</div><div class="msg" role="alert"></div></form>';
   }
+  var avisoNegocios = '';
   async function pintarNegocios() {
     var t = $('tNegocios');
     if (!esAliado) { t.innerHTML = ''; return; }
@@ -833,6 +864,7 @@
           renov.map(function (r, i) { return '<tr><td>' + L.fecha(r.hasta) + '<br><small>' + r.dias + ' días</small></td><td>' + E(r.tomador || '') + '</td><td>' + E(r.ramo || '') + '</td><td>' + E(r.aseguradora || '') + '</td><td>' + (enNegocios[String(r.id_poliza)] ? '<small>Ya está en sus negocios</small>' : '<button type="button" class="enlace" data-renov="' + i + '">Llevar a mis negocios</button>') + '</td></tr>'; }).join('') +
           '</tbody></table></div>' : '<div class="vacio">No tiene pólizas por vencer en los próximos 60 días, o su nombre de LevelUp aún no está vinculado a su cuenta (pídaselo al equipo).</div>') +
       '</div>';
+    if (avisoNegocios) { var av = document.createElement('div'); av.className = 'aviso-ok'; av.setAttribute('role', 'status'); av.textContent = avisoNegocios; t.insertBefore(av, t.firstChild); avisoNegocios = ''; }
     var abrirForm = function (o) {
       editando = o ? o.id : null;
       var z = $('zonaFormOpo'); z.innerHTML = '<div class="tarjeta">' + formOportunidad(o) + (o && o.id ? bloqueSeguimiento(o) : '') + '</div>'; z.scrollIntoView({ behavior: 'smooth', block: 'start' });
