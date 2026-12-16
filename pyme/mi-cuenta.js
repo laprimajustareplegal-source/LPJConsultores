@@ -7,7 +7,8 @@
   var usuario = null, perfil = null, solicitudes = [], saliendo = false, errorCarga = '';
   var NOTICIAS_ALIADOS = false;   // noticias apagadas por ahora en el portal del aliado (15/12/2026); true para mostrarlas
   var acadOmitida = false;   // el aliado eligió no hacer la Academia (ya sabe de seguros)
-  var esAliado = false, esEquipo = false, clienteDocs = '', esLevelup = false;   // esLevelup: aliado que ya trabajaba con LPJ (comisión fija; no ve escala ni comisiones estimadas)   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
+  var esAliado = false, esEquipo = false, clienteDocs = '', esLevelup = false;
+  var VER_NIVELES = false;   // dic 2026: aliados nuevos con 60 % fijo; la escala por niveles está en pausa y no se muestra   // esLevelup: aliado que ya trabajaba con LPJ (comisión fija; no ve escala ni comisiones estimadas)   // aliado: trae negocios de sus clientes; clienteDocs = NIT elegido en Documentos
 
   function $(id) { return document.getElementById(id); }
   function ver(id, si) { $(id).classList.toggle('oculto', !si); }
@@ -1386,7 +1387,7 @@
       (estV === 'devuelto' ? '<div class="aviso-atencion"><span>El equipo le pidió ajustar algo en su vinculación.</span><button type="button" class="btn btn-p btn-chico" data-ir="vinculacion">Revisar mi vinculación</button></div>' : '') +
       ruta +
       '<div class="ini-cab">' +
-        (esLevelup ? '' : '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong>' +
+        (esLevelup || !VER_NIVELES ? '' : '<div class="ini-nivel"><span class="ini-etq">Su nivel</span><strong>' + E(nivel ? nivel.nivel : 'Inicial') + '</strong>' +
           (nivel && nivel.siguiente ? '<small>Le faltan ' + L.pesos(nivel.falta_prima) + ' de prima recaudada para ' + E(nivel.siguiente) + '</small>' : '') + '</div>') +
         '<div class="ini-kpis k' + kpis.length + '">' + kpis.join('') + '</div></div>' +
       '<div class="ini-grid dos">' +
@@ -1531,7 +1532,7 @@
       : 'Este mes lleva <b>' + c.cotizaciones_mes + '</b> cotizaciones formales y le quedan <b>' + c.disponibles + '</b> (cupo de ' + c.cupo_mes + ': 10 por cada póliza emitida en los últimos 90 días, mínimo 4).';
     var barra = function (p) { var v = Math.max(0, Math.min(100, (Number(p) || 0) * 5)); return '<div class="barra-meta"><span style="width:' + v + '%"></span><i title="Meta 10 %"></i></div>'; };
     var nivelHtml = '';
-    if (nivel) {
+    if (nivel && VER_NIVELES) {
       var avance = nivel.siguiente ? Math.max(4, Math.min(100, 100 * (Number(nivel.prima_12m) || 0) / ((Number(nivel.prima_12m) || 0) + (Number(nivel.falta_prima) || 1)))) : 100;
       nivelHtml = '<div class="tarjeta nivel-aliado"><h3>Nivel ' + E(nivel.nivel) + '</h3>' +
         '<p class="ayuda">' + E(nivel.nivel_beneficios || '') + '</p>' +
