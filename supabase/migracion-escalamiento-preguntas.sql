@@ -117,9 +117,9 @@ on conflict (clave) do nothing;
 
 do $$ begin perform cron.unschedule('lpj-preguntas-validacion'); exception when others then null; end $$;
 do $$ begin perform cron.unschedule('lpj-preguntas-lectura'); exception when others then null; end $$;
--- 11:00 y 16:00 hora Colombia (16:00 y 21:00 UTC), lunes a viernes: validaciones, consultas autorizadas, recordatorios y escalamientos.
+-- Martes y jueves a las 11:00 hora Colombia (16:00 UTC): validaciones, consultas autorizadas, recordatorios y escalamientos (Luis pidió solo dos días por semana).
 -- Tres intentos por horario (la conexión de pg_net con Vercel a veces falla); el servidor corre solo el primero que llega.
-select cron.schedule('lpj-preguntas-validacion', '0,4,8 16,21 * * 1-5',
+select cron.schedule('lpj-preguntas-validacion', '0,4,8 16 * * 2,4',
   $$select net.http_post(url := 'https://lpj-consultores.vercel.app/api/preguntas?accion=ciclo&clave=' || (select valor from public.sync_estado where clave = 'preguntas:clave'),
      headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 120000)$$);
 -- Cada 20 minutos entre 7 a. m. y 8 p. m. (todos los días): lee las respuestas de la analista y de la aseguradora.
