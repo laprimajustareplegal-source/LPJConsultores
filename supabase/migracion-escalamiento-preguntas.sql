@@ -122,8 +122,8 @@ do $$ begin perform cron.unschedule('lpj-preguntas-lectura'); exception when oth
 select cron.schedule('lpj-preguntas-validacion', '0,4,8 16,21 * * 1-5',
   $$select net.http_post(url := 'https://lpj-consultores.vercel.app/api/preguntas?accion=ciclo&clave=' || (select valor from public.sync_estado where clave = 'preguntas:clave'),
      headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 120000)$$);
--- Cada 20 minutos entre 7 a. m. y 8 p. m. (lunes a sábado): lee las respuestas de la analista y de la aseguradora.
-select cron.schedule('lpj-preguntas-lectura', '*/20 12-23,0 * * 1-6',
+-- Cada 20 minutos entre 7 a. m. y 8 p. m. (todos los días): lee las respuestas de la analista y de la aseguradora.
+select cron.schedule('lpj-preguntas-lectura', '*/20 12-23,0 * * *',
   $$select net.http_post(url := 'https://lpj-consultores.vercel.app/api/preguntas?accion=leer&clave=' || (select valor from public.sync_estado where clave = 'preguntas:clave'),
      headers := '{"content-type":"application/json"}'::jsonb, body := '{}'::jsonb, timeout_milliseconds := 120000)$$);
 
